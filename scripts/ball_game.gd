@@ -300,18 +300,17 @@ func _spawn_bots() -> void:
 		bot_root.position = bot_positions[i]
 		add_child(bot_root)
 
-		# Load actual atlas body model
-		var skin_path := "res://assets/Atlas_Amethyst_Preview.glb" if bot_teams[i] == 1 else "res://assets/Atlas_Solar_Preview.glb"
-		var skin_scene = load(skin_path)
-		if skin_scene:
-			var avatar: Node3D = skin_scene.instantiate()
-			avatar.scale = Vector3(0.65, 0.65, 0.65)
+		# Load OD robot body model
+		var robot_scene = load("res://assets/OD_RobotD.glb")
+		if robot_scene:
+			var avatar: Node3D = robot_scene.instantiate()
+			avatar.scale = Vector3(0.012, 0.012, 0.012)
 			bot_root.add_child(avatar)
 		else:
-			# Fallback: simple body shape
 			var body_mi := MeshInstance3D.new()
-			var body_bm := BoxMesh.new()
-			body_bm.size = Vector3(0.4, 0.6, 0.3)
+			var body_bm := CapsuleMesh.new()
+			body_bm.radius = 0.2
+			body_bm.height = 0.7
 			body_mi.mesh = body_bm
 			body_mi.material_override = _mat(bot_colors[i].darkened(0.3))
 			bot_root.add_child(body_mi)

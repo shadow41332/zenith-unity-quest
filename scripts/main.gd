@@ -63,9 +63,11 @@ func _build_galaxy_environment() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := PanoramaSkyMaterial.new()
-	var galaxy_tex = load("res://assets/galaxy.jpg")
-	if galaxy_tex:
-		sky_mat.panorama = galaxy_tex
+	var sky_tex = load("res://assets/od_skybox_nebreya01.png")
+	if not sky_tex:
+		sky_tex = load("res://assets/galaxy.jpg")
+	if sky_tex:
+		sky_mat.panorama = sky_tex
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky

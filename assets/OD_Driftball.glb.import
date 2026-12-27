@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cbvhrh8r3muet"
-path="res://.godot/imported/Atlas_Amethyst_Preview.glb-369f472d56613aa734f85352544f8dc6.scn"
+uid="uid://bjahwe5l25hj6"
+path="res://.godot/imported/OD_Driftball.glb-fc72611c5f91ab43440bec70e5110251.scn"
 
 [deps]
 
-source_file="res://assets/Atlas_Amethyst_Preview.glb"
-dest_files=["res://.godot/imported/Atlas_Amethyst_Preview.glb-369f472d56613aa734f85352544f8dc6.scn"]
+source_file="res://assets/OD_Driftball.glb"
+dest_files=["res://.godot/imported/OD_Driftball.glb-fc72611c5f91ab43440bec70e5110251.scn"]
 
 [params]
 
@@ -32,5 +32,5 @@ animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
 import_script/path=""
 _subresources={}
-gltf/naming_version=2
+gltf/naming_version=1
 gltf/embedded_image_handling=1

@@ -122,20 +122,19 @@ func _build_torso() -> void:
 	if not cam:
 		return
 
-	# Load atlas body model for torso (visible when looking down)
-	var atlas_scene = load("res://assets/Atlas_Amethyst_Preview.glb")
-	if atlas_scene:
-		torso_mesh = MeshInstance3D.new()
-		var body_model: Node3D = atlas_scene.instantiate()
-		body_model.scale = Vector3(0.45, 0.45, 0.45)
+	# Load OD robot body for torso (visible when looking down)
+	var robot_scene = load("res://assets/OD_RobotD.glb")
+	if robot_scene:
+		var body_model: Node3D = robot_scene.instantiate()
+		body_model.scale = Vector3(0.009, 0.009, 0.009)
 		body_model.position = Vector3(0, -0.55, 0.02)
 		body_model.rotation.y = PI
 		cam.add_child(body_model)
 	else:
-		# Fallback: simple dark torso shape
 		torso_mesh = MeshInstance3D.new()
-		var tm := BoxMesh.new()
-		tm.size = Vector3(0.28, 0.35, 0.16)
+		var tm := CapsuleMesh.new()
+		tm.radius = 0.12
+		tm.height = 0.35
 		torso_mesh.mesh = tm
 		torso_mesh.position = Vector3(0, -0.35, 0.02)
 		torso_mesh.set_surface_override_material(0, _make_mat(BODY_DARK))

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://crolpumpe010m"
-path="res://.godot/imported/Atlas_Solar_Preview.glb-27ae08d2ea28eb377ba12ee542e3efcd.scn"
+uid="uid://bn4grohgypbkw"
+path="res://.godot/imported/SM_COS_Sunburst_HelmetA.glb-5a3fc77d550e27a21337e25ec06fe8d1.scn"
 
 [deps]
 
-source_file="res://assets/Atlas_Solar_Preview.glb"
-dest_files=["res://.godot/imported/Atlas_Solar_Preview.glb-27ae08d2ea28eb377ba12ee542e3efcd.scn"]
+source_file="res://assets/SM_COS_Sunburst_HelmetA.glb"
+dest_files=["res://.godot/imported/SM_COS_Sunburst_HelmetA.glb-5a3fc77d550e27a21337e25ec06fe8d1.scn"]
 
 [params]
 
@@ -32,5 +32,5 @@ animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
 import_script/path=""
 _subresources={}
-gltf/naming_version=2
+gltf/naming_version=1
 gltf/embedded_image_handling=1
