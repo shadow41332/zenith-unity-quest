@@ -65,9 +65,7 @@ func _process(delta: float) -> void:
 func _make_mat(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
-	mat.roughness = 0.6
-	mat.metallic = 0.35
-	mat.metallic_specular = 0.5
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return mat
 
 
