@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="16" fill="#08101e"/>
+  <text x="64" y="78" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="38" letter-spacing="6" fill="#36dbfa">ZENITH</text>
+  <line x1="24" y1="90" x2="104" y2="90" stroke="#c978ff" stroke-width="2"/>
+  <text x="64" y="104" text-anchor="middle" font-family="monospace" font-size="8" letter-spacing="2" fill="#8deaff">VR ARENA</text>
+</svg>

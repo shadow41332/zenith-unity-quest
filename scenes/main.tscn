@@ -1,0 +1,224 @@
+[gd_scene load_steps=16 format=3 uid="uid://main_scene"]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/vr_player.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/vr_menu.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/arena_builder.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/loading_screen.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/admin_kiosk.gd" id="6"]
+
+[sub_resource type="CapsuleShape3D" id="player_capsule"]
+radius = 0.3
+height = 1.6
+
+[sub_resource type="BoxMesh" id="energy_bar_mesh"]
+size = Vector3(0.12, 0.008, 0.002)
+
+[sub_resource type="StandardMaterial3D" id="energy_bar_mat"]
+albedo_color = Color(0.788, 0.471, 1.0, 1)
+emission_enabled = true
+emission = Color(0.788, 0.471, 1.0, 1)
+emission_energy_multiplier = 0.5
+
+[sub_resource type="BoxMesh" id="progress_bar_mesh"]
+size = Vector3(0.6, 0.015, 0.003)
+
+[sub_resource type="StandardMaterial3D" id="progress_bar_mat"]
+albedo_color = Color(0.212, 0.859, 0.98, 1)
+emission_enabled = true
+emission = Color(0.212, 0.859, 0.98, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="StandardMaterial3D" id="progress_bg_mat"]
+albedo_color = Color(0.125, 0.188, 0.275, 0.6)
+transparency = 1
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.02, 0.03, 0.08, 1)
+sky_horizon_color = Color(0.04, 0.06, 0.12, 1)
+ground_bottom_color = Color(0.01, 0.02, 0.04, 1)
+ground_horizon_color = Color(0.04, 0.06, 0.12, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.1, 0.15, 0.25, 1)
+ambient_light_energy = 0.4
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.3
+glow_bloom = 0.1
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.819, 0.574, 0, -0.574, 0.819, 0, 12, 0)
+light_color = Color(0.9, 0.93, 1.0, 1)
+light_energy = 0.8
+shadow_enabled = false
+
+[node name="FillLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.342, -0.94, 0, 0.94, 0.342, 5, 3, -8)
+light_color = Color(0.35, 0.5, 0.8, 1)
+light_energy = 0.35
+shadow_enabled = false
+
+[node name="VRPlayer" type="CharacterBody3D" parent="."]
+script = ExtResource("2")
+
+[node name="BodyCollider" type="CollisionShape3D" parent="VRPlayer"]
+shape = SubResource("player_capsule")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+
+[node name="XROrigin3D" type="XROrigin3D" parent="VRPlayer"]
+
+[node name="XRCamera3D" type="XRCamera3D" parent="VRPlayer/XROrigin3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+
+[node name="HUD3D" type="Node3D" parent="VRPlayer/XROrigin3D/XRCamera3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
+visible = false
+
+[node name="FPSLabel" type="Label3D" parent="VRPlayer/XROrigin3D/XRCamera3D/HUD3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.12, 0)
+pixel_size = 0.0005
+text = "72 FPS"
+font_size = 24
+modulate = Color(0.686, 0.788, 0.878, 1)
+outline_size = 3
+outline_modulate = Color(0, 0, 0, 0.5)
+
+[node name="SpeedLabel" type="Label3D" parent="VRPlayer/XROrigin3D/XRCamera3D/HUD3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, -0.1, 0)
+pixel_size = 0.0008
+text = "00 M/S"
+font_size = 36
+modulate = Color(0.945, 0.969, 1.0, 1)
+outline_size = 4
+outline_modulate = Color(0, 0, 0, 0.6)
+
+[node name="EnergyBar" type="MeshInstance3D" parent="VRPlayer/XROrigin3D/XRCamera3D/HUD3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, -0.115, 0)
+mesh = SubResource("energy_bar_mesh")
+surface_material_override/0 = SubResource("energy_bar_mat")
+
+[node name="ScoreLabel" type="Label3D" parent="VRPlayer/XROrigin3D/XRCamera3D/HUD3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+pixel_size = 0.0008
+text = "0 - 0"
+font_size = 42
+modulate = Color(0.945, 0.969, 1.0, 1)
+outline_size = 5
+outline_modulate = Color(0, 0, 0, 0.7)
+visible = false
+
+[node name="LeftHand" type="XRController3D" parent="VRPlayer/XROrigin3D"]
+tracker = "left_hand"
+
+[node name="GrabRay" type="RayCast3D" parent="VRPlayer/XROrigin3D/LeftHand"]
+target_position = Vector3(0, 0, -0.5)
+enabled = true
+
+[node name="RightHand" type="XRController3D" parent="VRPlayer/XROrigin3D"]
+tracker = "right_hand"
+
+[node name="GrabRay" type="RayCast3D" parent="VRPlayer/XROrigin3D/RightHand"]
+target_position = Vector3(0, 0, -0.5)
+enabled = true
+
+[node name="TrailParticles" type="GPUParticles3D" parent="VRPlayer"]
+emitting = false
+amount = 32
+lifetime = 0.8
+visibility_aabb = AABB(-2, -2, -2, 4, 4, 4)
+
+[node name="HUD" type="Control" parent="VRPlayer"]
+
+[node name="LoadingScreen" type="Node3D" parent="."]
+script = ExtResource("5")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -2)
+
+[node name="TitleLabel" type="Label3D" parent="LoadingScreen"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+pixel_size = 0.002
+text = "ZENITH"
+font_size = 96
+modulate = Color(0.945, 0.969, 1.0, 1)
+outline_size = 8
+outline_modulate = Color(0.212, 0.859, 0.98, 0.5)
+
+[node name="SubtitleLabel" type="Label3D" parent="LoadingScreen"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+pixel_size = 0.001
+text = "ORBITAL COMPETITION"
+font_size = 24
+modulate = Color(0.553, 0.788, 0.878, 1)
+
+[node name="ProgressBG" type="MeshInstance3D" parent="LoadingScreen"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("progress_bar_mesh")
+surface_material_override/0 = SubResource("progress_bg_mat")
+
+[node name="ProgressBar" type="MeshInstance3D" parent="LoadingScreen"]
+transform = Transform3D(0.01, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.1, 0.002)
+mesh = SubResource("progress_bar_mesh")
+surface_material_override/0 = SubResource("progress_bar_mat")
+
+[node name="StatusLabel" type="Label3D" parent="LoadingScreen"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+pixel_size = 0.001
+text = "LOADING ASSETS..."
+font_size = 18
+modulate = Color(0.686, 0.816, 0.859, 1)
+
+[node name="MenuPanel" type="Node3D" parent="."]
+script = ExtResource("3")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -1.5)
+visible = false
+
+[node name="TitleLabel" type="Label3D" parent="MenuPanel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+pixel_size = 0.0025
+text = "ZENITH"
+font_size = 72
+modulate = Color(0.945, 0.969, 1.0, 1)
+outline_size = 6
+outline_modulate = Color(0.212, 0.859, 0.98, 0.4)
+
+[node name="SubtitleLabel" type="Label3D" parent="MenuPanel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
+pixel_size = 0.001
+text = "COMPETITIVE VR ARENA"
+font_size = 20
+modulate = Color(0.553, 0.788, 0.878, 1)
+
+[node name="CreditLabel" type="Label3D" parent="MenuPanel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
+pixel_size = 0.0008
+text = "made by @g.u.tt"
+font_size = 16
+modulate = Color(0.553, 0.722, 0.878, 0.7)
+
+[node name="VersionLabel" type="Label3D" parent="MenuPanel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.68, 0)
+pixel_size = 0.0006
+text = "v0.1.0 DEV"
+font_size = 14
+modulate = Color(0.553, 0.722, 0.878, 0.5)
+
+[node name="ArenaEnvironment" type="Node3D" parent="."]
+script = ExtResource("4")
+visible = false
+
+[node name="AdminKiosk" type="Node3D" parent="."]
+script = ExtResource("6")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -1)
+visible = false

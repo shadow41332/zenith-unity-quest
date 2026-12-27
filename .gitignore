@@ -1,0 +1,9 @@
+.godot/
+.import/
+android/build/.gradle/
+android/build/assets/
+android/build/build/
+android/build/intermediates/
+android/build/outputs/
+*.apk
+*.keystore

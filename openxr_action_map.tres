@@ -1,0 +1,122 @@
+[gd_resource type="OpenXRActionMap" format=3]
+
+[sub_resource type="OpenXRAction" id="grip_left"]
+resource_name = "grip_left"
+localized_name = "Grip Left"
+action_type = 1
+toplevel_paths = PackedStringArray("/user/hand/left")
+
+[sub_resource type="OpenXRAction" id="grip_right"]
+resource_name = "grip_right"
+localized_name = "Grip Right"
+action_type = 1
+toplevel_paths = PackedStringArray("/user/hand/right")
+
+[sub_resource type="OpenXRAction" id="trigger_left"]
+resource_name = "trigger_left"
+localized_name = "Trigger Left"
+action_type = 1
+toplevel_paths = PackedStringArray("/user/hand/left")
+
+[sub_resource type="OpenXRAction" id="trigger_right"]
+resource_name = "trigger_right"
+localized_name = "Trigger Right"
+action_type = 1
+toplevel_paths = PackedStringArray("/user/hand/right")
+
+[sub_resource type="OpenXRAction" id="thumbstick_left"]
+resource_name = "thumbstick_left"
+localized_name = "Thumbstick Left"
+action_type = 2
+toplevel_paths = PackedStringArray("/user/hand/left")
+
+[sub_resource type="OpenXRAction" id="thumbstick_right"]
+resource_name = "thumbstick_right"
+localized_name = "Thumbstick Right"
+action_type = 2
+toplevel_paths = PackedStringArray("/user/hand/right")
+
+[sub_resource type="OpenXRAction" id="ax_button"]
+resource_name = "ax_button"
+localized_name = "A/X Button"
+action_type = 0
+toplevel_paths = PackedStringArray("/user/hand/left", "/user/hand/right")
+
+[sub_resource type="OpenXRAction" id="by_button"]
+resource_name = "by_button"
+localized_name = "B/Y Button"
+action_type = 0
+toplevel_paths = PackedStringArray("/user/hand/left", "/user/hand/right")
+
+[sub_resource type="OpenXRAction" id="menu_button"]
+resource_name = "menu_button"
+localized_name = "Menu Button"
+action_type = 0
+toplevel_paths = PackedStringArray("/user/hand/left")
+
+[sub_resource type="OpenXRAction" id="haptic_left"]
+resource_name = "haptic_left"
+localized_name = "Haptic Left"
+action_type = 100
+toplevel_paths = PackedStringArray("/user/hand/left")
+
+[sub_resource type="OpenXRAction" id="haptic_right"]
+resource_name = "haptic_right"
+localized_name = "Haptic Right"
+action_type = 100
+toplevel_paths = PackedStringArray("/user/hand/right")
+
+[sub_resource type="OpenXRAction" id="aim_left"]
+resource_name = "aim_left"
+localized_name = "Aim Left"
+action_type = 3
+toplevel_paths = PackedStringArray("/user/hand/left")
+
+[sub_resource type="OpenXRAction" id="aim_right"]
+resource_name = "aim_right"
+localized_name = "Aim Right"
+action_type = 3
+toplevel_paths = PackedStringArray("/user/hand/right")
+
+[sub_resource type="OpenXRAction" id="grip_pose_left"]
+resource_name = "grip_pose_left"
+localized_name = "Grip Pose Left"
+action_type = 3
+toplevel_paths = PackedStringArray("/user/hand/left")
+
+[sub_resource type="OpenXRAction" id="grip_pose_right"]
+resource_name = "grip_pose_right"
+localized_name = "Grip Pose Right"
+action_type = 3
+toplevel_paths = PackedStringArray("/user/hand/right")
+
+[sub_resource type="OpenXRActionSet" id="zenith_actions"]
+resource_name = "zenith"
+localized_name = "ZENITH Actions"
+priority = 0
+actions = [SubResource("grip_left"), SubResource("grip_right"), SubResource("trigger_left"), SubResource("trigger_right"), SubResource("thumbstick_left"), SubResource("thumbstick_right"), SubResource("ax_button"), SubResource("by_button"), SubResource("menu_button"), SubResource("haptic_left"), SubResource("haptic_right"), SubResource("aim_left"), SubResource("aim_right"), SubResource("grip_pose_left"), SubResource("grip_pose_right")]
+
+[sub_resource type="OpenXRIPBinding" id="meta_touch_pro"]
+resource_name = "Meta Touch Pro controller"
+interaction_profile_path = "/interaction_profiles/oculus/touch_controller"
+bindings = {
+"grip_left": PackedStringArray("/user/hand/left/input/squeeze/value"),
+"grip_right": PackedStringArray("/user/hand/right/input/squeeze/value"),
+"trigger_left": PackedStringArray("/user/hand/left/input/trigger/value"),
+"trigger_right": PackedStringArray("/user/hand/right/input/trigger/value"),
+"thumbstick_left": PackedStringArray("/user/hand/left/input/thumbstick"),
+"thumbstick_right": PackedStringArray("/user/hand/right/input/thumbstick"),
+"ax_button": PackedStringArray("/user/hand/left/input/x/click", "/user/hand/right/input/a/click"),
+"by_button": PackedStringArray("/user/hand/left/input/y/click", "/user/hand/right/input/b/click"),
+"menu_button": PackedStringArray("/user/hand/left/input/menu/click"),
+"haptic_left": PackedStringArray("/user/hand/left/output/haptic"),
+"haptic_right": PackedStringArray("/user/hand/right/output/haptic"),
+"aim_left": PackedStringArray("/user/hand/left/input/aim/pose"),
+"aim_right": PackedStringArray("/user/hand/right/input/aim/pose"),
+"grip_pose_left": PackedStringArray("/user/hand/left/input/grip/pose"),
+"grip_pose_right": PackedStringArray("/user/hand/right/input/grip/pose")
+}
+
+[resource]
+action_sets = [SubResource("zenith_actions")]
+interaction_profiles = [SubResource("meta_touch_pro")]
