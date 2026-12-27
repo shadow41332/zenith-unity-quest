@@ -41,6 +41,7 @@ var dev_panel: Node3D
 var leaderboard_root: Node3D
 var facility_root: Node3D
 var compbuild_root: Node3D
+var scraprun_root: Node3D
 
 var lobby_kiosk: Node3D
 
@@ -811,6 +812,44 @@ func _on_compbuild_action(action: String) -> void:
 		enter_facility()
 
 
+func enter_scraprun() -> void:
+	GameManager.start_match(GameManager.GameMode.SCRAP_RUN, GameManager.ArenaType.SCRAPYARD)
+	if menu_panel:
+		menu_panel.visible = false
+	if arena_env:
+		arena_env.visible = false
+	if admin_kiosk:
+		admin_kiosk.visible = false
+	if lobby_root:
+		lobby_root.queue_free()
+		lobby_root = null
+	if facility_root:
+		facility_root.queue_free()
+		facility_root = null
+	if not scraprun_root:
+		var sr_script = load("res://scripts/scraprun_arena.gd")
+		scraprun_root = Node3D.new()
+		scraprun_root.name = "ScrapRunArena"
+		scraprun_root.set_script(sr_script)
+		add_child(scraprun_root)
+	scraprun_root.visible = true
+	if scraprun_root.has_signal("scraprun_action"):
+		if not scraprun_root.is_connected("scraprun_action", _on_scraprun_action):
+			scraprun_root.scraprun_action.connect(_on_scraprun_action)
+	if hud_3d:
+		hud_3d.visible = true
+	$VRPlayer.respawn(Vector3(0, 1.5, 2))
+
+
+func _on_scraprun_action(action: String) -> void:
+	if action == "return_facility":
+		if scraprun_root:
+			scraprun_root.queue_free()
+			scraprun_root = null
+		GameManager.is_match_active = false
+		enter_facility()
+
+
 func return_to_menu() -> void:
 	GameManager.is_match_active = false
 	GameManager.state = GameManager.GameState.MENU
@@ -822,6 +861,9 @@ func return_to_menu() -> void:
 	if compbuild_root:
 		compbuild_root.queue_free()
 		compbuild_root = null
+	if scraprun_root:
+		scraprun_root.queue_free()
+		scraprun_root = null
 	if lobby_kiosk:
 		lobby_kiosk = null
 	if not lobby_root:
@@ -884,7 +926,7 @@ func _on_facility_action(action: String) -> void:
 		"fps_90":
 			Engine.max_fps = 90
 		"scraprun":
-			enter_training()
+			enter_scraprun()
 		"compbuild":
 			enter_compbuild()
 		"parkour":
