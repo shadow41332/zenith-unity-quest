@@ -40,6 +40,7 @@ var ghost_valid: bool = false
 var ghost_pos: Vector3 = Vector3.ZERO
 
 var hud_kiosk: Node3D
+var ball_game: Node3D
 
 const BLOCK_TYPES := [
 	{"name": "CUBE 1M", "size": Vector3(1, 1, 1)},
@@ -122,9 +123,25 @@ func build() -> void:
 	_team_zones()
 	_build_control_kiosk()
 	_create_ghost_block()
+	_spawn_ball_game()
 	match_timer = 0.0
 	match_active = true
 	team_blocks = [[], []]
+
+
+func _spawn_ball_game() -> void:
+	var bg_script = load("res://scripts/ball_game.gd")
+	ball_game = Node3D.new()
+	ball_game.name = "BallGame"
+	ball_game.set_script(bg_script)
+	add_child(ball_game)
+	ball_game.ball_scored.connect(_on_ball_scored)
+
+
+func _on_ball_scored(team: int) -> void:
+	var team_name := "TEAM A" if team == 0 else "TEAM B"
+	if hud_kiosk:
+		hud_kiosk.set_status("%s SCORED!  |  A:%d  B:%d" % [team_name, ball_game.score[0], ball_game.score[1]])
 
 
 func _arena_shell() -> void:
@@ -328,8 +345,10 @@ func _build_control_kiosk() -> void:
 	hud_kiosk.add_button("ROTATE BLOCK", "rotate", 3, 1, 2, 0.72, 0.09)
 	hud_kiosk.add_button("TEAM A (CYAN)", "team_a", 4, 0, 2, 0.72, 0.09)
 	hud_kiosk.add_button("TEAM B (VIOLET)", "team_b", 4, 1, 2, 0.72, 0.09)
-	hud_kiosk.add_button("RESET MATCH", "reset", 5, 0, 2, 0.72, 0.09)
-	hud_kiosk.add_button("RETURN TO FACILITY", "return", 5, 1, 2, 0.72, 0.09)
+	hud_kiosk.add_button("SPAWN BALL", "spawn_ball", 5, 0, 2, 0.72, 0.09)
+	hud_kiosk.add_button("RESET SCORE", "reset_score", 5, 1, 2, 0.72, 0.09)
+	hud_kiosk.add_button("RESET MATCH", "reset", 6, 0, 2, 0.72, 0.09)
+	hud_kiosk.add_button("RETURN TO FACILITY", "return", 6, 1, 2, 0.72, 0.09)
 	hud_kiosk.set_status("BLOCK: CUBE 1M  |  TEAM: A  |  BLOCKS: 0/" + str(MAX_BLOCKS_PER_TEAM))
 	hud_kiosk.kiosk_action.connect(_on_kiosk_action)
 
@@ -579,6 +598,12 @@ func _on_kiosk_action(action: String, _params: Dictionary) -> void:
 	elif action == "team_b":
 		player_team = 1
 		_update_status()
+	elif action == "spawn_ball":
+		if ball_game:
+			ball_game._reset_ball()
+	elif action == "reset_score":
+		if ball_game:
+			ball_game.reset_game()
 	elif action == "reset":
 		for t in range(2):
 			for block in team_blocks[t]:
@@ -587,6 +612,8 @@ func _on_kiosk_action(action: String, _params: Dictionary) -> void:
 		team_blocks = [[], []]
 		match_timer = 0.0
 		match_active = true
+		if ball_game:
+			ball_game.reset_game()
 		_update_status()
 	elif action == "return":
 		compbuild_action.emit("return_facility")

@@ -202,6 +202,44 @@ func _build_robot_hand(hand: XRController3D, accent: Color, is_left: bool) -> vo
 	thumb_tip.set_surface_override_material(0, accent_mat)
 	hand.add_child(thumb_tip)
 
+	# Carving orb (glowing sphere on the palm, Orion Drift style)
+	var orb := MeshInstance3D.new()
+	var orb_mesh := SphereMesh.new()
+	orb_mesh.radius = 0.035
+	orb_mesh.height = 0.07
+	orb_mesh.radial_segments = 12
+	orb_mesh.rings = 6
+	orb.mesh = orb_mesh
+	orb.position = Vector3(0, -0.01, -0.04)
+	var orb_mat := StandardMaterial3D.new()
+	orb_mat.albedo_color = accent
+	orb_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	orb_mat.emission_enabled = true
+	orb_mat.emission = accent
+	orb_mat.emission_energy_multiplier = 2.5
+	orb.set_surface_override_material(0, orb_mat)
+	orb.name = "CarvingOrb"
+	hand.add_child(orb)
+
+	# Orb ring (torus around the orb)
+	var orb_ring := MeshInstance3D.new()
+	var oring := TorusMesh.new()
+	oring.inner_radius = 0.03
+	oring.outer_radius = 0.042
+	oring.rings = 12
+	oring.ring_segments = 8
+	orb_ring.mesh = oring
+	orb_ring.position = Vector3(0, -0.01, -0.04)
+	orb_ring.rotation_degrees.x = 90.0
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = Color(accent.r * 0.6, accent.g * 0.6, accent.b * 0.6)
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring_mat.emission_enabled = true
+	ring_mat.emission = accent
+	ring_mat.emission_energy_multiplier = 1.0
+	orb_ring.set_surface_override_material(0, ring_mat)
+	hand.add_child(orb_ring)
+
 	# Pointer line (thinner, starts from palm)
 	var line := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
@@ -365,8 +403,9 @@ func _process_movement(delta: float) -> void:
 	var boost_right: float = right_hand.get_float("by_button") if right_hand else 0.0
 	is_boosting = (boost_left > 0.5 or boost_right > 0.5) and energy > 0.0
 
+	var left_trigger := left_hand.get_float("trigger_left") if left_hand else 0.0
 	var right_trigger := right_hand.get_float("trigger_right") if right_hand else 0.0
-	is_braking = right_trigger > 0.7
+	is_braking = (left_trigger > 0.5 or right_trigger > 0.5) and is_on_floor()
 
 	var on_ground: bool = is_on_floor()
 
