@@ -1,6 +1,7 @@
 extends Node3D
 
-## Echo-style loading screen: centered logo, clean bar, ambient particles.
+## Orion Drift style loader: dark entry room with galaxy window, corridor to station.
+## Player spawns looking at massive space window, loading info on screens.
 ## Made by @g.u.tt
 
 @onready var title_label: Label3D = $TitleLabel
@@ -11,69 +12,260 @@ extends Node3D
 
 var anim_time: float = 0.0
 var target_progress: float = 0.0
-var accent_rings: Array[MeshInstance3D] = []
+var room_built: bool = false
+
+const HULL := Color(0.12, 0.13, 0.17)
+const PANEL := Color(0.16, 0.18, 0.22)
+const EDGE := Color(0.35, 0.37, 0.4)
+const CYAN := Color(0.212, 0.859, 0.98)
+const ORANGE := Color(0.95, 0.55, 0.08)
+const DARK := Color(0.04, 0.05, 0.07)
+const NEBULA_PURPLE := Color(0.35, 0.05, 0.25)
+const NEBULA_PINK := Color(0.5, 0.08, 0.35)
+const NEBULA_BLUE := Color(0.08, 0.12, 0.4)
+const NEBULA_DEEP := Color(0.15, 0.03, 0.2)
 
 
 func _ready() -> void:
 	if title_label:
 		title_label.text = "ZENITH"
+		title_label.position = Vector3(0, 2.8, -3.9)
+		title_label.font_size = 72
+		title_label.modulate = Color(0.95, 0.97, 1.0)
 	if subtitle_label:
 		subtitle_label.text = "COMPETITIVE VR ARENA"
+		subtitle_label.position = Vector3(0, 2.4, -3.9)
+		subtitle_label.font_size = 24
+		subtitle_label.modulate = CYAN
 	if status_label:
 		status_label.text = "INITIALIZING..."
+		status_label.position = Vector3(0, 1.6, -3.9)
+		status_label.font_size = 16
+		status_label.modulate = ORANGE
+	if progress_bg:
+		progress_bg.position = Vector3(0, 1.3, -3.9)
+	if progress_bar:
+		progress_bar.position = Vector3(-0.3, 1.3, -3.88)
 
-	_build_accent_geometry()
+	_build_entry_room()
 
 
-func _build_accent_geometry() -> void:
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.albedo_color = Color(0.05, 0.22, 0.28)
-	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+func _mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
 
-	for i in range(2):
-		var ring := MeshInstance3D.new()
-		var torus := CylinderMesh.new()
-		torus.top_radius = 0.5 + i * 0.3
-		torus.bottom_radius = 0.5 + i * 0.3
-		torus.height = 0.005
-		torus.radial_segments = 8
-		ring.mesh = torus
-		ring.position = Vector3(0, 0.5, -0.05)
-		ring.set_surface_override_material(0, ring_mat)
-		add_child(ring)
-		accent_rings.append(ring)
 
-	var line_mat := StandardMaterial3D.new()
-	line_mat.albedo_color = Color(0.06, 0.25, 0.3)
-	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+func _box(pos: Vector3, sz: Vector3, mat: StandardMaterial3D) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
+	mi.position = pos
+	mi.set_surface_override_material(0, mat)
+	add_child(mi)
 
-	for yoff in [0.14, 0.06]:
-		var line := MeshInstance3D.new()
-		var lm := BoxMesh.new()
-		lm.size = Vector3(0.7, 0.001, 0.001)
-		line.mesh = lm
-		line.position = Vector3(0, yoff, 0.001)
-		line.set_surface_override_material(0, line_mat)
-		add_child(line)
+
+func _build_entry_room() -> void:
+	if room_built:
+		return
+	room_built = true
+
+	var hull := _mat(HULL)
+	var panel := _mat(PANEL)
+	var edge := _mat(EDGE)
+	var cyan := _mat(CYAN)
+	var orange := _mat(ORANGE)
+	var dark := _mat(DARK)
+
+	# Entry room: 8x5x10 dark metallic box
+	# Floor
+	_box(Vector3(0, -0.1, 0), Vector3(8, 0.2, 10), hull)
+	# Ceiling
+	_box(Vector3(0, 5.1, 0), Vector3(8, 0.2, 10), dark)
+	# Left wall
+	_box(Vector3(-4.1, 2.5, 0), Vector3(0.2, 5, 10), hull)
+	# Right wall
+	_box(Vector3(4.1, 2.5, 0), Vector3(0.2, 5, 10), hull)
+	# Back wall (behind player)
+	_box(Vector3(0, 2.5, 5.1), Vector3(8, 5, 0.2), hull)
+	# Front wall (with window cutout area, screen wall)
+	_box(Vector3(0, 4.3, -4.1), Vector3(8, 1.4, 0.2), hull)
+	_box(Vector3(0, 0.3, -4.1), Vector3(8, 0.6, 0.2), hull)
+	_box(Vector3(-3.5, 2.5, -4.1), Vector3(1, 3.4, 0.2), hull)
+	_box(Vector3(3.5, 2.5, -4.1), Vector3(1, 3.4, 0.2), hull)
+
+	# === GALAXY WINDOW (the main visual) ===
+	# Large window showing nebula/space (layered colored panels)
+	_box(Vector3(0, 2.2, -4.0), Vector3(6.0, 3.0, 0.02), _mat(NEBULA_DEEP))
+	_box(Vector3(-0.8, 2.6, -3.98), Vector3(2.5, 1.8, 0.01), _mat(NEBULA_PURPLE))
+	_box(Vector3(1.0, 1.8, -3.98), Vector3(2.0, 1.4, 0.01), _mat(NEBULA_PINK))
+	_box(Vector3(-1.5, 1.6, -3.98), Vector3(1.8, 1.0, 0.01), _mat(NEBULA_BLUE))
+	_box(Vector3(0.5, 3.0, -3.98), Vector3(1.5, 0.8, 0.01), _mat(NEBULA_PINK))
+	# Planet (dark sphere in the nebula)
+	var planet := MeshInstance3D.new()
+	var pm := SphereMesh.new()
+	pm.radius = 0.4
+	pm.height = 0.8
+	pm.radial_segments = 8
+	pm.rings = 4
+	planet.mesh = pm
+	planet.position = Vector3(-0.3, 2.3, -3.95)
+	planet.set_surface_override_material(0, _mat(Color(0.02, 0.03, 0.05)))
+	add_child(planet)
+	# Planet atmosphere edge
+	var atmo := MeshInstance3D.new()
+	var am := SphereMesh.new()
+	am.radius = 0.42
+	am.height = 0.84
+	am.radial_segments = 8
+	am.rings = 4
+	atmo.mesh = am
+	atmo.position = Vector3(-0.3, 2.3, -3.96)
+	atmo.set_surface_override_material(0, _mat(Color(0.1, 0.2, 0.5)))
+	add_child(atmo)
+
+	# Cyan edge glow around galaxy window
+	_box(Vector3(0, 3.72, -3.96), Vector3(6.1, 0.06, 0.03), cyan)
+	_box(Vector3(0, 0.68, -3.96), Vector3(6.1, 0.06, 0.03), cyan)
+	_box(Vector3(-3.02, 2.2, -3.96), Vector3(0.06, 3.1, 0.03), cyan)
+	_box(Vector3(3.02, 2.2, -3.96), Vector3(0.06, 3.1, 0.03), cyan)
+
+	# === WALL PANELS (layered insets for depth) ===
+	for side in [-1.0, 1.0]:
+		var xw: float = side * 3.98
+		# Recessed panel sections
+		for pz in [-2.0, 2.0]:
+			_box(Vector3(xw, 2.5, pz), Vector3(0.04, 2.0, 2.5), panel)
+			# Panel edge strips
+			_box(Vector3(xw + side * 0.01, 3.52, pz), Vector3(0.02, 0.04, 2.6), edge)
+			_box(Vector3(xw + side * 0.01, 1.48, pz), Vector3(0.02, 0.04, 2.6), edge)
+		# Cyan accent line at mid-height
+		_box(Vector3(xw + side * 0.02, 1.0, 0), Vector3(0.02, 0.03, 10), cyan)
+
+	# === FLOOR DETAILS ===
+	# Chevron arrows pointing toward galaxy window (Orion Drift style)
+	for i in range(3):
+		var zp: float = 3.0 - float(i) * 2.0
+		# Left side of chevron
+		var cl := MeshInstance3D.new()
+		var clm := BoxMesh.new()
+		clm.size = Vector3(1.0, 0.01, 0.08)
+		cl.mesh = clm
+		cl.position = Vector3(-0.4, 0.01, zp)
+		cl.rotation_degrees.y = 30.0
+		cl.set_surface_override_material(0, _mat(Color(0.7, 0.72, 0.75)))
+		add_child(cl)
+		# Right side of chevron
+		var cr := MeshInstance3D.new()
+		var crm := BoxMesh.new()
+		crm.size = Vector3(1.0, 0.01, 0.08)
+		cr.mesh = crm
+		cr.position = Vector3(0.4, 0.01, zp)
+		cr.rotation_degrees.y = -30.0
+		cr.set_surface_override_material(0, _mat(Color(0.7, 0.72, 0.75)))
+		add_child(cr)
+
+	# Floor seam lines
+	for z in range(-4, 5, 2):
+		_box(Vector3(0, 0.005, float(z)), Vector3(8, 0.003, 0.02), _mat(Color(0.08, 0.09, 0.12)))
+
+	# === INFO PANELS ON WALLS ===
+	# Left wall: Code of Conduct panel
+	_box(Vector3(-3.95, 2.8, -1.5), Vector3(0.03, 1.2, 1.8), _mat(Color(0.08, 0.09, 0.13)))
+	_box(Vector3(-3.93, 3.42, -1.5), Vector3(0.02, 0.04, 1.9), orange)
+	var coc := Label3D.new()
+	coc.text = "DRIFTER CODE"
+	coc.font_size = 18
+	coc.pixel_size = 0.001
+	coc.position = Vector3(-3.9, 3.3, -1.5)
+	coc.rotation_degrees.y = 90.0
+	coc.modulate = ORANGE
+	coc.outline_size = 0
+	add_child(coc)
+
+	var rules := Label3D.new()
+	rules.text = "NO TOXICITY\nPLAY FAIR\nHAVE FUN\nREPORT BUGS"
+	rules.font_size = 12
+	rules.pixel_size = 0.001
+	rules.position = Vector3(-3.9, 2.8, -1.5)
+	rules.rotation_degrees.y = 90.0
+	rules.modulate = Color(0.6, 0.65, 0.7)
+	rules.outline_size = 0
+	add_child(rules)
+
+	# Right wall: Station Protocols panel
+	_box(Vector3(3.95, 2.8, -1.5), Vector3(0.03, 1.2, 1.8), _mat(Color(0.08, 0.09, 0.13)))
+	_box(Vector3(3.93, 3.42, -1.5), Vector3(0.02, 0.04, 1.9), orange)
+	var proto := Label3D.new()
+	proto.text = "STATION PROTOCOLS"
+	proto.font_size = 16
+	proto.pixel_size = 0.001
+	proto.position = Vector3(3.9, 3.3, -1.5)
+	proto.rotation_degrees.y = -90.0
+	proto.modulate = ORANGE
+	proto.outline_size = 0
+	add_child(proto)
+
+	var proto_text := Label3D.new()
+	proto_text.text = "GRIP TO GRAB\nBOOST WITH TRIGGER\nBRAKE WITH A/X\nFLOAT IN ZERO-G"
+	proto_text.font_size = 11
+	proto_text.pixel_size = 0.001
+	proto_text.position = Vector3(3.9, 2.8, -1.5)
+	proto_text.rotation_degrees.y = -90.0
+	proto_text.modulate = Color(0.6, 0.65, 0.7)
+	proto_text.outline_size = 0
+	add_child(proto_text)
+
+	# === CEILING DETAILS ===
+	# Structural beam across ceiling
+	_box(Vector3(0, 4.9, 0), Vector3(8, 0.1, 0.15), edge)
+	_box(Vector3(0, 4.9, -3), Vector3(8, 0.1, 0.15), edge)
+	_box(Vector3(0, 4.9, 3), Vector3(8, 0.1, 0.15), edge)
+	# Ceiling light strip (cyan accent)
+	_box(Vector3(0, 4.85, 0), Vector3(6, 0.02, 0.04), cyan)
+
+	# === BACK WALL DETAILS ===
+	# Orange EXIT sign
+	_box(Vector3(-2.5, 3.5, 4.95), Vector3(1.0, 0.5, 0.03), _mat(Color(0.9, 0.5, 0.05)))
+	var exit_label := Label3D.new()
+	exit_label.text = "EXIT"
+	exit_label.font_size = 32
+	exit_label.pixel_size = 0.001
+	exit_label.position = Vector3(-2.5, 3.5, 4.9)
+	exit_label.rotation_degrees.y = 180.0
+	exit_label.modulate = Color(0.95, 0.97, 1.0)
+	exit_label.outline_size = 0
+	add_child(exit_label)
+
+	# Credit
+	var credit := Label3D.new()
+	credit.text = "made by @g.u.tt"
+	credit.font_size = 12
+	credit.pixel_size = 0.001
+	credit.position = Vector3(0, 0.15, 4.9)
+	credit.rotation_degrees.y = 180.0
+	credit.modulate = Color(0.3, 0.32, 0.35)
+	credit.outline_size = 0
+	add_child(credit)
 
 
 func _process(delta: float) -> void:
 	anim_time += delta
 
+	# Subtle title float
 	if title_label:
-		title_label.position.y = 0.5 + sin(anim_time * 0.6) * 0.015
+		title_label.position.y = 2.8 + sin(anim_time * 0.5) * 0.01
 
+	# Cyan subtitle pulse (color brightness, no alpha)
 	if subtitle_label:
-		var pulse := 0.6 + 0.4 * sin(anim_time * 1.2)
-		subtitle_label.modulate = Color(0.212 * pulse, 0.859 * pulse, 0.98 * pulse)
+		var pulse: float = 0.7 + 0.3 * sin(anim_time * 1.0)
+		subtitle_label.modulate = Color(CYAN.r * pulse, CYAN.g * pulse, CYAN.b * pulse)
 
+	# Progress bar animation
 	if progress_bar:
 		progress_bar.scale.x = lerpf(progress_bar.scale.x, target_progress, delta * 4.0)
-
-	for i in range(accent_rings.size()):
-		var ring := accent_rings[i]
-		ring.rotation.y += delta * (0.15 + i * 0.1)
-		ring.rotation.x = sin(anim_time * 0.3 + i * 0.8) * 0.1
 
 
 func set_progress(value: float, status_text: String = "") -> void:

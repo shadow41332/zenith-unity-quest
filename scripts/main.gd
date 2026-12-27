@@ -39,6 +39,7 @@ const SPACE_BLUE := Color(0.05, 0.1, 0.3)
 
 var dev_panel: Node3D
 var leaderboard_root: Node3D
+var facility_root: Node3D
 
 
 func _ready() -> void:
@@ -177,6 +178,16 @@ func _build_walls() -> void:
 		lobby_root.add_child(fwb)
 		# Door frame trim (orange)
 		_lmesh(Vector3(side * 4.0, 2.5, 13.92), Vector3(0.08, 5.0, 0.06), orange)
+
+	# Additional wall detail (structural ribs, equipment boxes)
+	for side in [-1.0, 1.0]:
+		for pz in [-10.0, -5.0, 0.0, 5.0, 10.0]:
+			_lmesh(Vector3(side * 9.86, 2.5, pz), Vector3(0.04, 4.6, 0.08), dk)
+		for pz in [-10.0, -4.0, 5.0, 10.0]:
+			_lmesh(Vector3(side * 9.85, 1.5, pz), Vector3(0.06, 0.4, 0.4), dk)
+			_lmesh(Vector3(side * 9.84, 1.72, pz), Vector3(0.04, 0.03, 0.42), orange)
+		for pz in [-2.0, 0.0, 3.0]:
+			_lmesh(Vector3(side * 9.9, 3.5, pz), Vector3(0.04, 1.0, 2.0), pm)
 
 
 func _build_ceiling() -> void:
@@ -419,13 +430,18 @@ func _init_xr() -> void:
 		if xr_interface.initialize():
 			is_xr_ready = true
 			get_viewport().use_xr = true
-			Engine.max_fps = 90
 		else:
 			is_xr_ready = false
 	else:
 		is_xr_ready = false
 
-	Engine.max_fps = 90
+	if is_xr_ready and xr_interface:
+		# Request 90Hz refresh rate from Quest (default is 72Hz)
+		xr_interface.set("display/refresh_rate", 90.0)
+		Engine.max_fps = 0
+		Engine.physics_ticks_per_second = 90
+	else:
+		Engine.max_fps = 90
 
 	if not is_xr_ready:
 		var cam := $VRPlayer/XROrigin3D/XRCamera3D as Camera3D
@@ -688,9 +704,24 @@ func enter_facility() -> void:
 	GameManager.state = GameManager.GameState.FACILITY
 	if menu_panel:
 		menu_panel.visible = false
-	if admin_kiosk:
-		admin_kiosk.visible = true
-	$VRPlayer.respawn(Vector3(0, 2, 12))
+	if lobby_root:
+		lobby_root.queue_free()
+		lobby_root = null
+	if loading_screen:
+		loading_screen.queue_free()
+		loading_screen = null
+	# Build facility station
+	if not facility_root:
+		var fb_script = load("res://scripts/facility_builder.gd")
+		facility_root = Node3D.new()
+		facility_root.name = "FacilityStation"
+		facility_root.set_script(fb_script)
+		add_child(facility_root)
+	facility_root.visible = true
+	if hud_3d:
+		hud_3d.visible = true
+	# Spawn at pod
+	$VRPlayer.respawn(Vector3(0, 1.0, -11))
 
 
 func return_to_menu() -> void:
@@ -699,7 +730,12 @@ func return_to_menu() -> void:
 	GameManager.state = GameManager.GameState.MENU
 	if arena_env:
 		arena_env.visible = false
-	if lobby_root:
+	if facility_root:
+		facility_root.queue_free()
+		facility_root = null
+	if not lobby_root:
+		_build_lobby()
+	else:
 		lobby_root.visible = true
 	if hud_3d:
 		hud_3d.visible = false
