@@ -40,7 +40,7 @@ const SPACE_BLUE := Color(0.05, 0.1, 0.3)
 var dev_panel: Node3D
 var leaderboard_root: Node3D
 var facility_root: Node3D
-
+var compbuild_root: Node3D
 
 var lobby_kiosk: Node3D
 
@@ -773,6 +773,44 @@ func enter_facility() -> void:
 	$VRPlayer.respawn(Vector3(0, 1.0, -16))
 
 
+func enter_compbuild() -> void:
+	GameManager.start_match(GameManager.GameMode.OG_COMP, GameManager.ArenaType.APEX)
+	if menu_panel:
+		menu_panel.visible = false
+	if arena_env:
+		arena_env.visible = false
+	if admin_kiosk:
+		admin_kiosk.visible = false
+	if lobby_root:
+		lobby_root.queue_free()
+		lobby_root = null
+	if facility_root:
+		facility_root.queue_free()
+		facility_root = null
+	if not compbuild_root:
+		var cb_script = load("res://scripts/compbuild_arena.gd")
+		compbuild_root = Node3D.new()
+		compbuild_root.name = "CompbuildArena"
+		compbuild_root.set_script(cb_script)
+		add_child(compbuild_root)
+	compbuild_root.visible = true
+	if compbuild_root.has_signal("compbuild_action"):
+		if not compbuild_root.is_connected("compbuild_action", _on_compbuild_action):
+			compbuild_root.compbuild_action.connect(_on_compbuild_action)
+	if hud_3d:
+		hud_3d.visible = true
+	$VRPlayer.respawn(Vector3(-10, 1.5, -17))
+
+
+func _on_compbuild_action(action: String) -> void:
+	if action == "return_facility":
+		if compbuild_root:
+			compbuild_root.queue_free()
+			compbuild_root = null
+		GameManager.is_match_active = false
+		enter_facility()
+
+
 func return_to_menu() -> void:
 	GameManager.is_match_active = false
 	GameManager.state = GameManager.GameState.MENU
@@ -781,6 +819,9 @@ func return_to_menu() -> void:
 	if facility_root:
 		facility_root.queue_free()
 		facility_root = null
+	if compbuild_root:
+		compbuild_root.queue_free()
+		compbuild_root = null
 	if lobby_kiosk:
 		lobby_kiosk = null
 	if not lobby_root:
@@ -845,7 +886,7 @@ func _on_facility_action(action: String) -> void:
 		"scraprun":
 			enter_training()
 		"compbuild":
-			enter_training()
+			enter_compbuild()
 		"parkour":
 			enter_training()
 		"quests":
