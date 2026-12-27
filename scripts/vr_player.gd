@@ -264,6 +264,9 @@ func _physics_process(delta: float) -> void:
 	_process_movement(delta)
 	_process_turning(delta)
 	move_and_slide()
+	vel = velocity
+	if is_on_floor():
+		vel.y = maxf(vel.y, 0.0)
 
 
 func _track_hand_velocities(delta: float) -> void:
@@ -360,7 +363,7 @@ func _process_movement(delta: float) -> void:
 
 	if is_boosting:
 		energy = clampf(energy - BOOST_DRAIN * delta, 0.0, 1.0)
-		vel += move_dir * BOOST_ACCEL * delta
+		vel += move_dir * BOOST_ACCEL * speed_mult * delta
 		_haptic(left_hand, 0.15, delta)
 	else:
 		var regen_rate := ENERGY_REGEN
@@ -371,9 +374,9 @@ func _process_movement(delta: float) -> void:
 		energy = clampf(energy + regen_rate * delta, 0.0, 1.0)
 
 	if not is_boosting and move_dir.length() > 0.1:
-		vel += move_dir * 12.0 * delta
+		vel += move_dir * 12.0 * speed_mult * delta
 
-	if not grip_active_left and not grip_active_right:
+	if not grip_active_left and not grip_active_right and not noclip_active:
 		vel.y -= GRAVITY * delta
 
 	var drag := AIR_DRAG
@@ -407,7 +410,11 @@ func _haptic(controller: XRController3D, amplitude: float, duration: float) -> v
 
 
 func get_speed() -> float:
-	return vel.length()
+	return Vector2(vel.x, vel.z).length()
+
+
+var noclip_active: bool = false
+var speed_mult: float = 1.0
 
 
 func respawn(pos: Vector3) -> void:
@@ -415,3 +422,15 @@ func respawn(pos: Vector3) -> void:
 	vel = Vector3.ZERO
 	energy = 1.0
 	grip_stamina = 1.0
+
+
+func toggle_noclip() -> void:
+	noclip_active = not noclip_active
+	if body_collider:
+		body_collider.disabled = noclip_active
+	print("ZENITH: Noclip ", "ON" if noclip_active else "OFF")
+
+
+func boost_speed() -> void:
+	speed_mult = 1.0 if speed_mult > 1.5 else 2.0
+	print("ZENITH: Speed mult x", speed_mult)

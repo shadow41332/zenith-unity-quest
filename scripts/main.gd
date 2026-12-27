@@ -42,6 +42,9 @@ var leaderboard_root: Node3D
 var facility_root: Node3D
 
 
+var lobby_kiosk: Node3D
+
+
 func _ready() -> void:
 	_build_lobby()
 	_init_xr()
@@ -497,7 +500,7 @@ func _loading_complete() -> void:
 func _show_menu() -> void:
 	GameManager.state = GameManager.GameState.MENU
 	if menu_panel:
-		menu_panel.visible = true
+		menu_panel.visible = false
 	if arena_env:
 		arena_env.visible = false
 	if admin_kiosk:
@@ -505,6 +508,7 @@ func _show_menu() -> void:
 	if hud_3d:
 		hud_3d.visible = true
 		GameManager.show_fps = true
+	_build_lobby_kiosk()
 
 
 func _process(delta: float) -> void:
@@ -548,6 +552,48 @@ func _update_hud() -> void:
 		score_label.visible = true
 	elif score_label:
 		score_label.visible = false
+
+
+func _build_lobby_kiosk() -> void:
+	if lobby_kiosk:
+		return
+	if not lobby_root:
+		return
+	var ik_script = load("res://scripts/interactive_kiosk.gd")
+	lobby_kiosk = Node3D.new()
+	lobby_kiosk.name = "LobbyKiosk"
+	lobby_kiosk.set_script(ik_script)
+	lobby_kiosk.position = Vector3(0, 0, 4)
+	lobby_root.add_child(lobby_kiosk)
+	lobby_kiosk.setup("ZENITH STATION", CYAN, 1.6, 1.4)
+	lobby_kiosk.add_button("ENTER FACILITY", "facility", 0, 0, 2, 0.65, 0.1)
+	lobby_kiosk.add_button("QUICK TRAINING", "practice", 0, 1, 2, 0.65, 0.1)
+	lobby_kiosk.add_button("TUTORIAL", "tutorial", 1, 0, 2, 0.65, 0.1)
+	lobby_kiosk.add_button("DEV TOOLS", "dev_tools", 1, 1, 2, 0.65, 0.1)
+	lobby_kiosk.add_button("COSMETICS", "cosmetics", 2, 0, 2, 0.65, 0.1)
+	lobby_kiosk.add_button("SETTINGS", "settings", 2, 1, 2, 0.65, 0.1)
+	lobby_kiosk.set_status("DEVELOPER BUILD  |  made by @g.u.tt")
+	lobby_kiosk.kiosk_action.connect(_on_lobby_kiosk_action)
+
+
+func _on_lobby_kiosk_action(action: String, _params: Dictionary) -> void:
+	match action:
+		"facility":
+			enter_facility()
+		"practice":
+			enter_training()
+		"tutorial":
+			enter_training()
+		"dev_tools":
+			if admin_kiosk:
+				admin_kiosk.visible = true
+				admin_kiosk.position = Vector3(2, 0, 2)
+		"cosmetics":
+			if admin_kiosk:
+				admin_kiosk.visible = true
+				admin_kiosk.position = Vector3(-2, 0, 2)
+		_:
+			print("ZENITH: Lobby kiosk: ", action)
 
 
 func _on_menu_action(action: String) -> void:
@@ -718,14 +764,16 @@ func enter_facility() -> void:
 		facility_root.set_script(fb_script)
 		add_child(facility_root)
 	facility_root.visible = true
+	if facility_root.has_signal("facility_action"):
+		if not facility_root.is_connected("facility_action", _on_facility_action):
+			facility_root.facility_action.connect(_on_facility_action)
 	if hud_3d:
 		hud_3d.visible = true
 	# Spawn at pod
-	$VRPlayer.respawn(Vector3(0, 1.0, -11))
+	$VRPlayer.respawn(Vector3(0, 1.0, -16))
 
 
 func return_to_menu() -> void:
-	_show_menu()
 	GameManager.is_match_active = false
 	GameManager.state = GameManager.GameState.MENU
 	if arena_env:
@@ -733,10 +781,13 @@ func return_to_menu() -> void:
 	if facility_root:
 		facility_root.queue_free()
 		facility_root = null
+	if lobby_kiosk:
+		lobby_kiosk = null
 	if not lobby_root:
 		_build_lobby()
 	else:
 		lobby_root.visible = true
+	_show_menu()
 	if hud_3d:
 		hud_3d.visible = false
 
@@ -763,3 +814,56 @@ func _on_kiosk_action(action: String, _params: Dictionary) -> void:
 			Engine.max_fps = 90
 		_:
 			print("ZENITH: Kiosk action: ", action)
+
+
+func _on_facility_action(action: String) -> void:
+	match action:
+		"tp_hub":
+			$VRPlayer.respawn(Vector3(0, 1.0, 0))
+		"tp_arena":
+			enter_training()
+		"noclip":
+			$VRPlayer.toggle_noclip()
+		"speed_boost":
+			$VRPlayer.boost_speed()
+		"spawn_bot":
+			print("ZENITH: Bot spawn (placeholder)")
+		"spawn_ball":
+			print("ZENITH: Ball spawn (placeholder)")
+		"toggle_fps":
+			GameManager.show_fps = not GameManager.show_fps
+		"goal_fx":
+			print("ZENITH: Goal explosion (placeholder)")
+		"all_cosmetics":
+			print("ZENITH: All cosmetics unlocked")
+		"reset_match":
+			print("ZENITH: Match reset")
+		"fps_72":
+			Engine.max_fps = 72
+		"fps_90":
+			Engine.max_fps = 90
+		"scraprun":
+			enter_training()
+		"compbuild":
+			enter_training()
+		"parkour":
+			enter_training()
+		"quests":
+			print("ZENITH: Quests (placeholder)")
+		"clubhouse":
+			print("ZENITH: Clubhouse (placeholder)")
+		"casual", "custom", "practice":
+			enter_training()
+		"arena_apex", "arena_echo", "arena_drift", "arena_random":
+			enter_training()
+		"tab_color", "tab_pattern", "tab_optics":
+			print("ZENITH: Cosmetic tab: ", action)
+		"equip":
+			print("ZENITH: Equip cosmetic")
+		_:
+			if action.begins_with("skin_"):
+				print("ZENITH: Select skin: ", action)
+			elif action.begins_with("trail_"):
+				print("ZENITH: Select trail: ", action)
+			else:
+				print("ZENITH: Facility: ", action)
