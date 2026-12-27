@@ -96,6 +96,16 @@ func _emissive(c: Color, e: float) -> StandardMaterial3D:
 	return m
 
 
+func _find_mesh(node: Node) -> MeshInstance3D:
+	if node is MeshInstance3D:
+		return node
+	for child in node.get_children():
+		var result = _find_mesh(child)
+		if result:
+			return result
+	return null
+
+
 func _spawn_ball() -> void:
 	ball = RigidBody3D.new()
 	ball.name = "StrikeBall"
@@ -119,52 +129,25 @@ func _spawn_ball() -> void:
 	phys_mat.friction = 0.3
 	ball.physics_material_override = phys_mat
 
-	# Disc mesh (flat cylinder, like Orion Drift)
-	ball_mesh = MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = BALL_RADIUS
-	disc.bottom_radius = BALL_RADIUS
-	disc.height = 0.08
-	disc.radial_segments = 24
-	disc.rings = 1
-	ball_mesh.mesh = disc
-	ball_mesh.material_override = _emissive(BALL_WHITE, 2.0)
-	ball.add_child(ball_mesh)
-
-	# Glowing center ring on the disc face
-	var ring := MeshInstance3D.new()
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = BALL_RADIUS * 0.4
-	ring_mesh.outer_radius = BALL_RADIUS * 0.65
-	ring_mesh.rings = 16
-	ring_mesh.ring_segments = 12
-	ring.mesh = ring_mesh
-	ring.material_override = _emissive(CYAN, 3.0)
-	ring.rotation_degrees.x = 90.0
-	ball.add_child(ring)
-
-	# Center dot
-	var dot := MeshInstance3D.new()
-	var dot_mesh := CylinderMesh.new()
-	dot_mesh.top_radius = 0.04
-	dot_mesh.bottom_radius = 0.04
-	dot_mesh.height = 0.09
-	dot_mesh.radial_segments = 8
-	dot.mesh = dot_mesh
-	dot.material_override = _emissive(ORANGE, 4.0)
-	ball.add_child(dot)
-
-	# Outer edge rim
-	var rim := MeshInstance3D.new()
-	var rim_mesh := TorusMesh.new()
-	rim_mesh.inner_radius = BALL_RADIUS - 0.015
-	rim_mesh.outer_radius = BALL_RADIUS + 0.005
-	rim_mesh.rings = 24
-	rim_mesh.ring_segments = 8
-	rim.mesh = rim_mesh
-	rim.material_override = _emissive(CYAN, 2.0)
-	rim.rotation_degrees.x = 90.0
-	ball.add_child(rim)
+	# Load actual Zenith Ball 3D model
+	var ball_scene = load("res://assets/Zenith_Ball.glb")
+	if ball_scene:
+		var ball_model: Node3D = ball_scene.instantiate()
+		ball.add_child(ball_model)
+		# Find the MeshInstance3D inside for flash effects
+		ball_mesh = _find_mesh(ball_model)
+	else:
+		# Fallback: procedural disc
+		ball_mesh = MeshInstance3D.new()
+		var disc := CylinderMesh.new()
+		disc.top_radius = BALL_RADIUS
+		disc.bottom_radius = BALL_RADIUS
+		disc.height = 0.08
+		disc.radial_segments = 24
+		disc.rings = 1
+		ball_mesh.mesh = disc
+		ball_mesh.material_override = _emissive(BALL_WHITE, 2.0)
+		ball.add_child(ball_mesh)
 
 	# Trail indicator
 	ball_trail = MeshInstance3D.new()
@@ -312,41 +295,26 @@ func _spawn_bots() -> void:
 		}
 		bots.append(bot_data)
 
-		# Bot visual: torso + head (legless like player)
 		var bot_root := Node3D.new()
 		bot_root.name = "Bot_%d" % i
 		bot_root.position = bot_positions[i]
 		add_child(bot_root)
 
-		var body_mi := MeshInstance3D.new()
-		var body_bm := BoxMesh.new()
-		body_bm.size = Vector3(0.4, 0.6, 0.3)
-		body_mi.mesh = body_bm
-		body_mi.material_override = _mat(bot_colors[i].darkened(0.3))
-		body_mi.position = Vector3(0, 0, 0)
-		bot_root.add_child(body_mi)
-
-		# Head
-		var head_mi := MeshInstance3D.new()
-		var head_sm := SphereMesh.new()
-		head_sm.radius = 0.15
-		head_sm.height = 0.3
-		head_sm.radial_segments = 8
-		head_sm.rings = 4
-		head_mi.mesh = head_sm
-		head_mi.material_override = _mat(bot_colors[i])
-		head_mi.position = Vector3(0, 0.45, 0)
-		bot_root.add_child(head_mi)
-
-		# Arms (for striking visual)
-		for side in [-1.0, 1.0]:
-			var arm := MeshInstance3D.new()
-			var arm_bm := BoxMesh.new()
-			arm_bm.size = Vector3(0.12, 0.4, 0.12)
-			arm.mesh = arm_bm
-			arm.material_override = _mat(bot_colors[i].darkened(0.2))
-			arm.position = Vector3(side * 0.3, -0.1, 0)
-			bot_root.add_child(arm)
+		# Load actual atlas body model
+		var skin_path := "res://assets/Atlas_Amethyst_Preview.glb" if bot_teams[i] == 1 else "res://assets/Atlas_Solar_Preview.glb"
+		var skin_scene = load(skin_path)
+		if skin_scene:
+			var avatar: Node3D = skin_scene.instantiate()
+			avatar.scale = Vector3(0.65, 0.65, 0.65)
+			bot_root.add_child(avatar)
+		else:
+			# Fallback: simple body shape
+			var body_mi := MeshInstance3D.new()
+			var body_bm := BoxMesh.new()
+			body_bm.size = Vector3(0.4, 0.6, 0.3)
+			body_mi.mesh = body_bm
+			body_mi.material_override = _mat(bot_colors[i].darkened(0.3))
+			bot_root.add_child(body_mi)
 
 		# Nametag
 		var tag := Label3D.new()

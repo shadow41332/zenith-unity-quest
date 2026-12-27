@@ -54,7 +54,9 @@ const BLOCK_TYPES := [
 func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.roughness = 0.6
+	m.metallic = 0.35
+	m.metallic_specular = 0.5
 	return m
 
 

@@ -48,6 +48,7 @@ var lobby_kiosk: Node3D
 
 
 func _ready() -> void:
+	_build_galaxy_environment()
 	_build_lobby()
 	_init_xr()
 	_show_loading()
@@ -57,10 +58,45 @@ func _ready() -> void:
 		menu_panel.menu_action.connect(_on_menu_action)
 
 
+func _build_galaxy_environment() -> void:
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sky_mat := PanoramaSkyMaterial.new()
+	var galaxy_tex = load("res://assets/galaxy.jpg")
+	if galaxy_tex:
+		sky_mat.panorama = galaxy_tex
+	sky.sky_material = sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.82, 0.86, 0.96)
+	env.ambient_light_energy = 0.7
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.3
+	env.glow_bloom = 0.1
+	we.environment = env
+	add_child(we)
+	var key_light := DirectionalLight3D.new()
+	key_light.light_color = Color(0.85, 0.91, 1.0)
+	key_light.light_energy = 1.05
+	key_light.rotation_degrees = Vector3(-48, -32, 0)
+	key_light.shadow_enabled = false
+	add_child(key_light)
+	var fill_light := DirectionalLight3D.new()
+	fill_light.light_color = Color(0.84, 0.72, 0.96)
+	fill_light.light_energy = 0.3
+	fill_light.rotation_degrees = Vector3(-12, 120, 0)
+	add_child(fill_light)
+
+
 func _make_mat(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.roughness = 0.65
+	mat.metallic = 0.3
+	mat.metallic_specular = 0.5
 	return mat
 
 
