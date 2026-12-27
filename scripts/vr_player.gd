@@ -89,7 +89,8 @@ func _build_robot_hand(hand: XRController3D, accent: Color, is_left: bool) -> vo
 	if not hand:
 		return
 
-	# Load actual 3D hand model
+	var loaded := false
+	# Try loading real 3D hand model
 	var model_path := "res://assets/Tracked_Hand_Cyan.glb" if is_left else "res://assets/Tracked_Hand_Violet.glb"
 	var hand_scene = load(model_path)
 	if hand_scene:
@@ -101,6 +102,11 @@ func _build_robot_hand(hand: XRController3D, accent: Color, is_left: bool) -> vo
 			hand_model_left = model
 		else:
 			hand_model_right = model
+		loaded = true
+
+	if not loaded:
+		# Visible fallback: glowing capsule hand with accent color
+		_build_fallback_hand(hand, accent, is_left)
 
 	# Pointer beam for UI interaction
 	var line := MeshInstance3D.new()
@@ -117,28 +123,185 @@ func _build_robot_hand(hand: XRController3D, accent: Color, is_left: bool) -> vo
 	hand.add_child(line)
 
 
+func _build_fallback_hand(hand: XRController3D, accent: Color, is_left: bool) -> void:
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.albedo_color = accent
+	glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow_mat.emission_enabled = true
+	glow_mat.emission = accent
+	glow_mat.emission_energy_multiplier = 2.0
+
+	var dark_mat := StandardMaterial3D.new()
+	dark_mat.albedo_color = BODY_DARK
+	dark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	# Forearm
+	var forearm := MeshInstance3D.new()
+	var fa := CylinderMesh.new()
+	fa.top_radius = 0.025
+	fa.bottom_radius = 0.032
+	fa.height = 0.2
+	fa.radial_segments = 8
+	forearm.mesh = fa
+	forearm.position = Vector3(0, 0, 0.11)
+	forearm.rotation_degrees.x = 90.0
+	forearm.set_surface_override_material(0, dark_mat)
+	hand.add_child(forearm)
+
+	# Forearm accent strip
+	var strip := MeshInstance3D.new()
+	var sm := BoxMesh.new()
+	sm.size = Vector3(0.006, 0.19, 0.005)
+	strip.mesh = sm
+	strip.position = Vector3(0, 0.03, 0.11)
+	strip.rotation_degrees.x = 90.0
+	strip.set_surface_override_material(0, glow_mat)
+	hand.add_child(strip)
+
+	# Palm
+	var palm := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(0.07, 0.025, 0.08)
+	palm.mesh = pm
+	palm.position = Vector3(0, -0.005, -0.04)
+	palm.set_surface_override_material(0, dark_mat)
+	hand.add_child(palm)
+
+	# Palm glow plate
+	var plate := MeshInstance3D.new()
+	var plm := BoxMesh.new()
+	plm.size = Vector3(0.065, 0.004, 0.075)
+	plate.mesh = plm
+	plate.position = Vector3(0, 0.01, -0.04)
+	plate.set_surface_override_material(0, glow_mat)
+	hand.add_child(plate)
+
+	# Knuckle bar
+	var knuckle := MeshInstance3D.new()
+	var km := BoxMesh.new()
+	km.size = Vector3(0.075, 0.018, 0.016)
+	knuckle.mesh = km
+	knuckle.position = Vector3(0, 0, -0.085)
+	knuckle.set_surface_override_material(0, dark_mat)
+	hand.add_child(knuckle)
+
+	# Four fingers
+	for fi in range(4):
+		var xoff := (fi - 1.5) * 0.016
+		var finger := MeshInstance3D.new()
+		var fm := BoxMesh.new()
+		fm.size = Vector3(0.013, 0.013, 0.04)
+		finger.mesh = fm
+		finger.position = Vector3(xoff, 0.0, -0.11)
+		finger.set_surface_override_material(0, dark_mat)
+		hand.add_child(finger)
+		var tip := MeshInstance3D.new()
+		var tm := SphereMesh.new()
+		tm.radius = 0.007
+		tm.height = 0.014
+		tm.radial_segments = 6
+		tm.rings = 3
+		tip.mesh = tm
+		tip.position = Vector3(xoff, 0.0, -0.133)
+		tip.set_surface_override_material(0, glow_mat)
+		hand.add_child(tip)
+
+	# Thumb
+	var tx := -0.04 if is_left else 0.04
+	var thumb := MeshInstance3D.new()
+	var thm := BoxMesh.new()
+	thm.size = Vector3(0.015, 0.015, 0.035)
+	thumb.mesh = thm
+	thumb.position = Vector3(tx, -0.005, -0.04)
+	thumb.rotation_degrees.y = 30.0 if is_left else -30.0
+	thumb.set_surface_override_material(0, dark_mat)
+	hand.add_child(thumb)
+
+	# Carving orb (Orion Drift style palm sphere)
+	var orb := MeshInstance3D.new()
+	var om := SphereMesh.new()
+	om.radius = 0.035
+	om.height = 0.07
+	om.radial_segments = 12
+	om.rings = 6
+	orb.mesh = om
+	orb.position = Vector3(0, -0.015, -0.04)
+	orb.set_surface_override_material(0, glow_mat)
+	orb.name = "CarvingOrb"
+	hand.add_child(orb)
+
+
 func _build_torso() -> void:
 	var cam := xr_camera if xr_camera else $XROrigin3D/XRCamera3D
 	if not cam:
 		return
 
-	# Load OD robot body for torso (visible when looking down)
-	var robot_scene = load("res://assets/OD_RobotD.glb")
-	if robot_scene:
-		var body_model: Node3D = robot_scene.instantiate()
-		body_model.scale = Vector3(0.009, 0.009, 0.009)
-		body_model.position = Vector3(0, -0.55, 0.02)
-		body_model.rotation.y = PI
-		cam.add_child(body_model)
-	else:
-		torso_mesh = MeshInstance3D.new()
-		var tm := CapsuleMesh.new()
-		tm.radius = 0.12
-		tm.height = 0.35
-		torso_mesh.mesh = tm
-		torso_mesh.position = Vector3(0, -0.35, 0.02)
-		torso_mesh.set_surface_override_material(0, _make_mat(BODY_DARK))
-		cam.add_child(torso_mesh)
+	# Always build visible torso (GLB load can fail silently on Quest)
+	var torso_dark := StandardMaterial3D.new()
+	torso_dark.albedo_color = BODY_DARK
+	torso_dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	var torso_glow := StandardMaterial3D.new()
+	torso_glow.albedo_color = CYAN
+	torso_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	torso_glow.emission_enabled = true
+	torso_glow.emission = CYAN
+	torso_glow.emission_energy_multiplier = 1.5
+
+	# Main chest
+	torso_mesh = MeshInstance3D.new()
+	var chest := BoxMesh.new()
+	chest.size = Vector3(0.3, 0.38, 0.18)
+	torso_mesh.mesh = chest
+	torso_mesh.position = Vector3(0, -0.38, 0.02)
+	torso_mesh.set_surface_override_material(0, torso_dark)
+	cam.add_child(torso_mesh)
+
+	# Shoulder plates
+	for side in [-1.0, 1.0]:
+		var shoulder := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(0.08, 0.06, 0.14)
+		shoulder.mesh = sm
+		shoulder.position = Vector3(side * 0.19, -0.22, 0.02)
+		shoulder.set_surface_override_material(0, torso_dark)
+		cam.add_child(shoulder)
+
+	# Chest accent lines (cyan/violet)
+	var stripe_l := MeshInstance3D.new()
+	var sl := BoxMesh.new()
+	sl.size = Vector3(0.005, 0.32, 0.005)
+	stripe_l.mesh = sl
+	stripe_l.position = Vector3(-0.07, -0.38, -0.085)
+	stripe_l.set_surface_override_material(0, torso_glow)
+	cam.add_child(stripe_l)
+
+	var v_glow := StandardMaterial3D.new()
+	v_glow.albedo_color = VIOLET
+	v_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	v_glow.emission_enabled = true
+	v_glow.emission = VIOLET
+	v_glow.emission_energy_multiplier = 1.5
+
+	var stripe_r := MeshInstance3D.new()
+	var sr := BoxMesh.new()
+	sr.size = Vector3(0.005, 0.32, 0.005)
+	stripe_r.mesh = sr
+	stripe_r.position = Vector3(0.07, -0.38, -0.085)
+	stripe_r.set_surface_override_material(0, v_glow)
+	cam.add_child(stripe_r)
+
+	# Collar ring
+	var collar := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.085
+	cm.bottom_radius = 0.085
+	cm.height = 0.025
+	cm.radial_segments = 10
+	collar.mesh = cm
+	collar.position = Vector3(0, -0.19, 0.02)
+	collar.set_surface_override_material(0, torso_dark)
+	cam.add_child(collar)
 
 
 func _physics_process(delta: float) -> void:
