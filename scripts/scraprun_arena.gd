@@ -20,6 +20,8 @@ const SECTION_WHITE := Color(0.75, 0.76, 0.8)
 const HEX_FLOOR := Color(0.4, 0.7, 0.75)
 const CHECKPOINT_GOLD := Color(1.0, 0.85, 0.2)
 
+const S: float = 2.5  # arena scale factor
+
 var death_count: int = 0
 var current_checkpoint: int = 0
 var checkpoint_positions: Array = []
@@ -80,59 +82,73 @@ func _make_emissive_mat(color: Color, strength: float) -> StandardMaterial3D:
 func _box(parent: Node3D, pos: Vector3, sz: Vector3, mat: StandardMaterial3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = sz
+	bm.size = sz * S
 	mi.mesh = bm
 	mi.material_override = mat
-	mi.position = pos
+	mi.position = pos * S
 	parent.add_child(mi)
 	return mi
 
 
 func _add_kill_zone(parent: Node3D, pos: Vector3, sz: Vector3, color: Color) -> void:
 	_box(parent, pos, sz, _make_emissive_mat(color, 1.5))
-	var kz_data = {"pos": pos + parent.position, "half": sz * 0.5}
+	var kz_data = {"pos": pos * S + parent.position, "half": sz * S * 0.5}
 	kill_zones.append(kz_data)
 
 
 func _add_checkpoint(pos: Vector3) -> void:
-	checkpoint_positions.append(pos)
+	var sp: Vector3 = pos * S
+	checkpoint_positions.append(sp)
 	var cp_root := Node3D.new()
-	cp_root.position = pos
+	cp_root.position = sp
 	add_child(cp_root)
 	var ring_mat = _make_emissive_mat(CHECKPOINT_GOLD, 2.0)
+	var cps: float = 1.5
+	var cph: float = 3.0
 	var frame_pts = [
-		Vector3(-1.5, -0.05, 0), Vector3(1.5, -0.05, 0),
-		Vector3(-1.5, 3.05, 0), Vector3(1.5, 3.05, 0),
-		Vector3(-1.5, 0, 0), Vector3(-1.5, 3, 0),
-		Vector3(1.5, 0, 0), Vector3(1.5, 3, 0),
+		Vector3(-cps, -0.05, 0), Vector3(cps, -0.05, 0),
+		Vector3(-cps, cph + 0.05, 0), Vector3(cps, cph + 0.05, 0),
+		Vector3(-cps, 0, 0), Vector3(-cps, cph, 0),
+		Vector3(cps, 0, 0), Vector3(cps, cph, 0),
 	]
 	var frame_szs = [
-		Vector3(3.0, 0.1, 0.1), Vector3(3.0, 0.1, 0.1),
-		Vector3(3.0, 0.1, 0.1), Vector3(3.0, 0.1, 0.1),
-		Vector3(0.1, 3.0, 0.1), Vector3(0.1, 3.0, 0.1),
-		Vector3(0.1, 3.0, 0.1), Vector3(0.1, 3.0, 0.1),
+		Vector3(cps * 2, 0.1, 0.1), Vector3(cps * 2, 0.1, 0.1),
+		Vector3(cps * 2, 0.1, 0.1), Vector3(cps * 2, 0.1, 0.1),
+		Vector3(0.1, cph, 0.1), Vector3(0.1, cph, 0.1),
+		Vector3(0.1, cph, 0.1), Vector3(0.1, cph, 0.1),
 	]
 	for idx in range(4):
-		_box(cp_root, frame_pts[idx * 2], frame_szs[idx * 2], ring_mat)
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = frame_szs[idx * 2]
+		mi.mesh = bm
+		mi.material_override = ring_mat
+		mi.position = frame_pts[idx * 2]
+		cp_root.add_child(mi)
 
 
 func _add_moving_wall(parent: Node3D, pos: Vector3, sz: Vector3, color: Color, axis: Vector3, dist: float, spd: float) -> void:
 	var wall_node := Node3D.new()
-	wall_node.position = pos
+	wall_node.position = pos * S
 	parent.add_child(wall_node)
-	_box(wall_node, Vector3.ZERO, sz, _make_emissive_mat(color, 1.2))
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = sz * S
+	mi.mesh = bm
+	mi.material_override = _make_emissive_mat(color, 1.2)
+	wall_node.add_child(mi)
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = sz
+	shape.size = sz * S
 	col.shape = shape
 	body.add_child(col)
 	wall_node.add_child(body)
 	moving_obstacles.append({
 		"node": wall_node,
-		"origin": pos,
+		"origin": pos * S,
 		"axis": axis,
-		"dist": dist,
+		"dist": dist * S,
 		"speed": spd,
 		"time": randf() * TAU,
 		"parent_pos": parent.position,
@@ -141,14 +157,29 @@ func _add_moving_wall(parent: Node3D, pos: Vector3, sz: Vector3, color: Color, a
 
 func _add_rotating_bar(parent: Node3D, pos: Vector3, bar_length: float, color: Color, spd: float) -> void:
 	var pivot := Node3D.new()
-	pivot.position = pos
+	pivot.position = pos * S
 	parent.add_child(pivot)
-	_box(pivot, Vector3(bar_length * 0.5, 0, 0), Vector3(bar_length, 0.3, 0.3), _make_emissive_mat(color, 1.2))
-	_box(pivot, Vector3(-bar_length * 0.5, 0, 0), Vector3(bar_length, 0.3, 0.3), _make_emissive_mat(color, 1.2))
+	var bl: float = bar_length * S
+	var bw: float = 0.3 * S
+	var bar_mat = _make_emissive_mat(color, 1.2)
+	var mi1 := MeshInstance3D.new()
+	var bm1 := BoxMesh.new()
+	bm1.size = Vector3(bl, bw, bw)
+	mi1.mesh = bm1
+	mi1.material_override = bar_mat
+	mi1.position = Vector3(bl * 0.5, 0, 0)
+	pivot.add_child(mi1)
+	var mi2 := MeshInstance3D.new()
+	var bm2 := BoxMesh.new()
+	bm2.size = Vector3(bl, bw, bw)
+	mi2.mesh = bm2
+	mi2.material_override = bar_mat
+	mi2.position = Vector3(-bl * 0.5, 0, 0)
+	pivot.add_child(mi2)
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(bar_length * 2, 0.3, 0.3)
+	shape.size = Vector3(bl * 2, bw, bw)
 	col.shape = shape
 	body.add_child(col)
 	pivot.add_child(body)
@@ -189,7 +220,7 @@ func _build_course() -> void:
 	_box(s0, Vector3(0, 0.02, -4.0), Vector3(12, 0.04, 0.04), cyan_mat)
 	_box(s0, Vector3(0, 6.0, -4.0), Vector3(12, 0.04, 0.04), cyan_mat)
 
-	checkpoint_positions.append(Vector3(0, 1.5, 2))
+	checkpoint_positions.append(Vector3(0, 1.5, 2) * S)
 
 	# Collision for start room
 	_add_static_room_collision(s0, Vector3(0, -0.25, 0), Vector3(12, 0.5, 8))
@@ -197,7 +228,7 @@ func _build_course() -> void:
 	# SECTION 1: Corridor with kill floor patches (yellow/olive theme)
 	var s1 := Node3D.new()
 	s1.name = "Section1_KillFloor"
-	s1.position = Vector3(0, 0, -12)
+	s1.position = Vector3(0, 0, -12) * S
 	add_child(s1)
 
 	var yellow_mat = _make_mat(SECTION_YELLOW)
@@ -232,7 +263,7 @@ func _build_course() -> void:
 	# SECTION 2: Rotating bars room
 	var s2 := Node3D.new()
 	s2.name = "Section2_Spinners"
-	s2.position = Vector3(0, 0, -32)
+	s2.position = Vector3(0, 0, -32) * S
 	add_child(s2)
 
 	# Room 10x8x10
@@ -268,7 +299,7 @@ func _build_course() -> void:
 	# SECTION 3: Hex floor open corridor (cyan hex floor, wide passage)
 	var s3 := Node3D.new()
 	s3.name = "Section3_HexCorridor"
-	s3.position = Vector3(0, 0, -47)
+	s3.position = Vector3(0, 0, -47) * S
 	add_child(s3)
 
 	var hex_mat = _make_mat(HEX_FLOOR)
@@ -301,7 +332,7 @@ func _build_course() -> void:
 	# SECTION 4: Dark narrow squeeze (tight corridors)
 	var s4 := Node3D.new()
 	s4.name = "Section4_Squeeze"
-	s4.position = Vector3(0, 0, -71)
+	s4.position = Vector3(0, 0, -71) * S
 	add_child(s4)
 
 	var tile_mat = _make_mat(SECTION_WHITE)
@@ -333,12 +364,12 @@ func _build_course() -> void:
 	# SECTION 5: Platforming over void (gaps with kill floor below)
 	var s5 := Node3D.new()
 	s5.name = "Section5_Platforms"
-	s5.position = Vector3(0, 0, -87)
+	s5.position = Vector3(0, 0, -87) * S
 	add_child(s5)
 
 	# Large room with no continuous floor
 	_box(s5, Vector3(0, -2.25, 0), Vector3(14, 0.5, 20), _make_emissive_mat(KILL_RED, 0.8))
-	kill_zones.append({"pos": s5.position + Vector3(0, -2.25, 0), "half": Vector3(7, 0.25, 10)})
+	kill_zones.append({"pos": s5.position + Vector3(0, -2.25, 0) * S, "half": Vector3(7, 0.25, 10) * S})
 	_box(s5, Vector3(0, 8.25, 0), Vector3(14, 0.5, 20), dark_mat)
 	_box(s5, Vector3(-7.25, 3, 0), Vector3(0.5, 10, 20), dark_mat)
 	_box(s5, Vector3(7.25, 3, 0), Vector3(0.5, 10, 20), dark_mat)
@@ -363,7 +394,7 @@ func _build_course() -> void:
 	# SECTION 6: Tall pillar room (dark, must navigate between pillars)
 	var s6 := Node3D.new()
 	s6.name = "Section6_Pillars"
-	s6.position = Vector3(0, 0, -107)
+	s6.position = Vector3(0, 0, -107) * S
 	add_child(s6)
 
 	# Room 12x10x14
@@ -403,7 +434,7 @@ func _build_course() -> void:
 	# SECTION 7: Final gauntlet (everything combined, tight, moving, kill zones)
 	var s7 := Node3D.new()
 	s7.name = "Section7_Gauntlet"
-	s7.position = Vector3(0, 0, -121)
+	s7.position = Vector3(0, 0, -121) * S
 	add_child(s7)
 
 	# Long final corridor 6x6x28
@@ -434,12 +465,11 @@ func _build_course() -> void:
 	_add_static_room_collision(s7, Vector3(0, -0.25, 0), Vector3(6, 0.5, 28))
 
 	# FINISH LINE
-	var finish_pos = Vector3(0, 0, -149)
-	_add_checkpoint(finish_pos)
+	_add_checkpoint(Vector3(0, 0, -149))
 
 	var fin := Node3D.new()
 	fin.name = "FinishRoom"
-	fin.position = Vector3(0, 0, -155)
+	fin.position = Vector3(0, 0, -155) * S
 	add_child(fin)
 
 	_box(fin, Vector3(0, -0.25, 0), Vector3(10, 0.5, 8), floor_mat)
@@ -453,7 +483,7 @@ func _build_course() -> void:
 	var finish_label := Label3D.new()
 	finish_label.text = "FINISH"
 	finish_label.font_size = 72
-	finish_label.position = Vector3(0, 4.5, 4.0)
+	finish_label.position = Vector3(0, 4.5, 4.0) * S
 	finish_label.modulate = CHECKPOINT_GOLD
 	fin.add_child(finish_label)
 	_box(fin, Vector3(0, 0.05, 0), Vector3(8, 0.1, 6), finish_mat)
@@ -496,9 +526,9 @@ func _build_transitions() -> void:
 		var body := StaticBody3D.new()
 		var col := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
-		shape.size = Vector3(w, 0.5, length)
+		shape.size = Vector3(w, 0.5, length) * S
 		col.shape = shape
-		body.position = Vector3(0, -0.25, mid_z)
+		body.position = Vector3(0, -0.25, mid_z) * S
 		body.add_child(col)
 		add_child(body)
 
@@ -507,9 +537,9 @@ func _add_static_room_collision(parent: Node3D, pos: Vector3, sz: Vector3) -> vo
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = sz
+	shape.size = sz * S
 	col.shape = shape
-	body.position = pos
+	body.position = pos * S
 	body.add_child(col)
 	parent.add_child(body)
 
@@ -517,7 +547,7 @@ func _add_static_room_collision(parent: Node3D, pos: Vector3, sz: Vector3) -> vo
 func _build_kiosk() -> void:
 	kiosk_node = Node3D.new()
 	kiosk_node.name = "ScrapRunKiosk"
-	kiosk_node.position = Vector3(4.5, 0, 2)
+	kiosk_node.position = Vector3(4.5, 0, 2) * S
 	add_child(kiosk_node)
 
 	var InteractiveKiosk = load("res://scripts/interactive_kiosk.gd")
@@ -537,7 +567,7 @@ func _build_kiosk() -> void:
 	# Status label
 	status_label = Label3D.new()
 	status_label.font_size = 28
-	status_label.position = Vector3(4.5, 2.8, 1.5)
+	status_label.position = Vector3(4.5, 2.8, 1.5) * S
 	status_label.rotation_degrees = Vector3(0, 25, 0)
 	status_label.modulate = CYAN
 	status_label.text = "OG SCRAP RUN\nDeathrun Obstacle Course\n\nPress START RUN to begin"
@@ -607,19 +637,19 @@ func _check_kill_zones() -> void:
 	for kz in kill_zones:
 		var kp: Vector3 = kz["pos"]
 		var kh: Vector3 = kz["half"]
-		if abs(ppos.x - kp.x) < kh.x + 0.3 and abs(ppos.y - kp.y) < kh.y + 0.5 and abs(ppos.z - kp.z) < kh.z + 0.3:
+		if abs(ppos.x - kp.x) < kh.x + 0.5 and abs(ppos.y - kp.y) < kh.y + 1.0 and abs(ppos.z - kp.z) < kh.z + 0.5:
 			_kill_player()
 			return
 
 	# Also check moving obstacles as kill zones
 	for obs in moving_obstacles:
 		var opos: Vector3 = obs["node"].global_position
-		if ppos.distance_to(opos) < 1.5:
+		if ppos.distance_to(opos) < 1.5 * S:
 			_kill_player()
 			return
 
 	# Fall death (below -5)
-	if ppos.y < -5:
+	if ppos.y < -5 * S:
 		_kill_player()
 
 
@@ -632,7 +662,7 @@ func _check_checkpoints() -> void:
 	# Check if player reached a checkpoint beyond current
 	for i in range(current_checkpoint + 1, checkpoint_positions.size()):
 		var cp: Vector3 = checkpoint_positions[i]
-		if ppos.distance_to(cp) < 4.0:
+		if ppos.distance_to(cp) < 4.0 * S:
 			current_checkpoint = i
 			_haptic(0.4, 0.15)
 

@@ -839,7 +839,7 @@ func enter_scraprun() -> void:
 			scraprun_root.scraprun_action.connect(_on_scraprun_action)
 	if hud_3d:
 		hud_3d.visible = true
-	$VRPlayer.respawn(Vector3(0, 1.5, 2))
+	$VRPlayer.respawn(Vector3(0, 3.75, 5))
 
 
 func _on_scraprun_action(action: String) -> void:
@@ -877,7 +877,7 @@ func enter_parkour() -> void:
 			parkour_root.parkour_action.connect(_on_parkour_action)
 	if hud_3d:
 		hud_3d.visible = true
-	$VRPlayer.respawn(Vector3(0, 1.5, 0))
+	$VRPlayer.respawn(Vector3(0, 3.75, 0))
 
 
 func _on_parkour_action(action: String) -> void:
