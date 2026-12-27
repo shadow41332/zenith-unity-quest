@@ -235,17 +235,120 @@ func _corridor_left() -> void:
 		_cyl(Vector3(xp, 1.5, -14), 0.4, 0.06, m_cyan, 12)
 		_box(Vector3(xp, 1.0, -14.5), Vector3(0.06, 2.0, 0.06), m_dark)
 
-	_box(Vector3(-40, -0.1, 10), Vector3(12, 0.2, 12), m_fl_b, true)
-	_box(Vector3(-46.1, 4, 10), Vector3(0.2, 8, 12), m_wall, true)
-	_box(Vector3(-40, 4, 16.1), Vector3(12, 8, 0.2), m_wall, true)
-	_box(Vector3(-34.0, 4, 8.1), Vector3(0.15, 8, 4), m_wall, true)
-	_box(Vector3(-40, 8.1, 10), Vector3(12, 0.2, 12), _mat(Color(0.1, 0.11, 0.14)))
-	_label("SPARKS SUPPLIES", Vector3(-40, 6.0, 15.9), 28, GREEN, 180.0)
+	# SPARK'S SUPPLIES storefront
+	var m_navy := _mat(Color(0.08, 0.1, 0.22))
+	var m_shop_white := _mat(Color(0.85, 0.87, 0.9))
+	var m_shop_gray := _mat(Color(0.65, 0.67, 0.7))
+	var m_gold := _mat(Color(0.85, 0.65, 0.1))
+	var m_magenta := _mat(Color(0.75, 0.1, 0.45))
+	var m_blue_shield := _mat(Color(0.15, 0.2, 0.55))
+	var m_display_glass := StandardMaterial3D.new()
+	m_display_glass.albedo_color = Color(0.3, 0.35, 0.5, 0.25)
+	m_display_glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m_display_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+	# Room shell
+	_box(Vector3(-40, -0.1, 10), Vector3(14, 0.2, 14), m_fl_b, true)
+	_box(Vector3(-47.1, 4, 10), Vector3(0.2, 8, 14), m_wall, true)
+	_box(Vector3(-40, 4, 17.1), Vector3(14, 8, 0.2), m_wall, true)
+	_box(Vector3(-33.0, 4, 8.1), Vector3(0.15, 8, 4), m_wall, true)
+	_box(Vector3(-40, 8.1, 10), Vector3(14, 0.2, 14), _mat(Color(0.1, 0.11, 0.14)))
+
+	# Storefront facade: dark navy banner across entrance
+	_box(Vector3(-40, 6.5, 3.2), Vector3(10.0, 3.0, 0.3), m_navy)
+	# White side pillars of the arch
+	_box(Vector3(-45.0, 3.0, 3.2), Vector3(1.0, 6.0, 0.4), m_shop_white, true)
+	_box(Vector3(-35.0, 3.0, 3.2), Vector3(1.0, 6.0, 0.4), m_shop_white, true)
+	# Arch top (stepped boxes approximating curve)
+	_box(Vector3(-40, 5.8, 3.15), Vector3(8.0, 0.4, 0.3), m_shop_white)
+	_box(Vector3(-40, 5.5, 3.15), Vector3(7.0, 0.3, 0.25), m_shop_white)
+	_box(Vector3(-40, 5.2, 3.15), Vector3(6.5, 0.3, 0.2), m_shop_white)
+	# Top decorative trim
+	_box(Vector3(-40, 7.8, 3.3), Vector3(10.5, 0.1, 0.4), m_shop_gray)
+	_box(Vector3(-40, 7.9, 3.3), Vector3(10.5, 0.06, 0.42), m_gold)
+
+	# "SPARK'S SUPPLIES" text on the navy banner
+	_label("SPARK'S SUPPLIES", Vector3(-40, 7.0, 3.4), 42, Color(0.9, 0.92, 0.95), 180.0)
+
+	# Gold gear logo above the text (cylinder + teeth)
+	_cyl(Vector3(-40, 7.6, 3.38), 0.4, 0.08, m_gold, 12)
+	_cyl(Vector3(-40, 7.6, 3.38), 0.25, 0.1, m_navy, 8)
+	for t in range(8):
+		var ga: float = TAU / 8.0 * float(t)
+		var tooth := MeshInstance3D.new()
+		var tbm := BoxMesh.new()
+		tbm.size = Vector3(0.12, 0.12, 0.06)
+		tooth.mesh = tbm
+		tooth.position = Vector3(-40 + cos(ga) * 0.42, 7.6 + sin(ga) * 0.42, 3.38)
+		tooth.set_surface_override_material(0, m_gold)
+		add_child(tooth)
+
+	# Blue shield emblem below text
+	_box(Vector3(-40, 6.2, 3.38), Vector3(0.6, 0.7, 0.06), m_blue_shield)
+	_box(Vector3(-40, 5.95, 3.39), Vector3(0.5, 0.15, 0.04), m_blue_shield)
+	# Shield chevron detail
+	_box(Vector3(-40, 6.3, 3.4), Vector3(0.35, 0.06, 0.03), m_shop_white)
+	_box(Vector3(-40.1, 6.15, 3.4), Vector3(0.06, 0.3, 0.03), m_shop_white)
+	_box(Vector3(-39.9, 6.15, 3.4), Vector3(0.06, 0.3, 0.03), m_shop_white)
+
+	# Purple/magenta floor accent strips (like in the screenshot)
+	_box(Vector3(-40, 0.02, 4.0), Vector3(8.0, 0.01, 0.15), m_magenta)
+	_box(Vector3(-44.5, 0.02, 10), Vector3(0.15, 0.01, 12.0), m_magenta)
+	_box(Vector3(-35.5, 0.02, 10), Vector3(0.15, 0.01, 12.0), m_magenta)
+	_box(Vector3(-40, 0.02, 16.5), Vector3(8.0, 0.01, 0.15), m_magenta)
+	# Floor diamond/chevron pattern
+	for di in range(-2, 3):
+		var dz: float = 10.0 + float(di) * 3.0
+		var diag1 := MeshInstance3D.new()
+		var d1m := BoxMesh.new()
+		d1m.size = Vector3(0.05, 0.005, 4.0)
+		diag1.mesh = d1m
+		diag1.position = Vector3(-40, 0.015, dz)
+		diag1.rotation_degrees.y = 45.0
+		diag1.set_surface_override_material(0, _mat(Color(0.2, 0.22, 0.25)))
+		add_child(diag1)
+		var diag2 := MeshInstance3D.new()
+		var d2m := BoxMesh.new()
+		d2m.size = Vector3(0.05, 0.005, 4.0)
+		diag2.mesh = d2m
+		diag2.position = Vector3(-40, 0.015, dz)
+		diag2.rotation_degrees.y = -45.0
+		diag2.set_surface_override_material(0, _mat(Color(0.2, 0.22, 0.25)))
+		add_child(diag2)
+
+	# Display cases along walls (glass cases with items)
 	for i in range(4):
 		var xp: float = -37.0 - float(i) * 2.5
-		_box(Vector3(xp, 0.6, 14), Vector3(1.5, 1.2, 0.8), m_frame)
-		_box(Vector3(xp, 1.22, 14), Vector3(1.6, 0.03, 0.9), m_green)
-		_cyl(Vector3(xp, 1.3, 14), 0.3, 0.04, m_green, 12)
+		# Glass display case
+		_box(Vector3(xp, 0.5, 15.5), Vector3(1.8, 1.0, 1.0), m_frame)
+		_box(Vector3(xp, 1.05, 15.5), Vector3(1.7, 0.03, 0.9), m_shop_gray)
+		# Glass dome
+		var glass := MeshInstance3D.new()
+		var gm := BoxMesh.new()
+		gm.size = Vector3(1.5, 0.8, 0.7)
+		glass.mesh = gm
+		glass.position = Vector3(xp, 1.5, 15.5)
+		glass.set_surface_override_material(0, m_display_glass)
+		add_child(glass)
+		# Item inside (rotating helmet/sphere)
+		_cyl(Vector3(xp, 1.3, 15.5), 0.2, 0.3, m_cyan if i % 2 == 0 else m_violet, 8)
+
+	# Display shelves on back wall
+	for row in range(3):
+		var ry: float = 2.0 + float(row) * 1.8
+		_box(Vector3(-40, ry, 16.8), Vector3(12.0, 0.08, 0.6), m_shop_gray)
+		for s in range(5):
+			var sx: float = -44.0 + float(s) * 2.2
+			var item_col: Color = [CYAN, VIOLET, ORANGE, GREEN, PINK][s % 5]
+			_box(Vector3(sx, ry + 0.3, 16.7), Vector3(0.5, 0.5, 0.3), _mat(item_col))
+
+	# Side wall display (left wall)
+	for row in range(2):
+		var ry: float = 2.5 + float(row) * 2.0
+		_box(Vector3(-46.8, ry, 10), Vector3(0.5, 0.08, 10.0), m_shop_gray)
+		for s in range(4):
+			var sz: float = 6.0 + float(s) * 2.5
+			_cyl(Vector3(-46.7, ry + 0.25, sz), 0.18, 0.4, m_violet if s % 2 == 0 else m_cyan, 8)
 
 
 func _corridor_right() -> void:

@@ -36,10 +36,12 @@ var torso_mesh: MeshInstance3D
 var chest_accent_l: MeshInstance3D
 var chest_accent_r: MeshInstance3D
 
-const GRAVITY: float = 6.5
-const AIR_DRAG: float = 0.28
-const BRAKE_DRAG: float = 6.0
-const BOOST_ACCEL: float = 22.0
+const GRAVITY: float = 14.0
+const AIR_DRAG: float = 0.15
+const GROUND_DRAG: float = 1.8
+const BRAKE_DRAG: float = 8.0
+const GROUND_ACCEL: float = 18.0
+const BOOST_ACCEL: float = 24.0
 const BOOST_DRAIN: float = 0.22
 const ENERGY_REGEN: float = 0.14
 const ENERGY_REGEN_GRIP: float = 0.28
@@ -49,7 +51,10 @@ const GRIP_REGEN: float = 0.45
 const LAUNCH_POWER: float = 11.5
 const HAND_PULL_MULT: float = 8.0
 const MAX_SPEED: float = 24.0
+const MAX_GROUND_SPEED: float = 12.0
 const WALL_RUN_PRESERVE: float = 0.92
+const BOOST_LIFT: float = 10.0
+const CARVE_PRESERVE: float = 0.95
 
 const CYAN := Color(0.212, 0.859, 0.98)
 const VIOLET := Color(0.788, 0.471, 1.0)
@@ -349,22 +354,30 @@ func _process_movement(delta: float) -> void:
 	var forward := -cam_basis.z
 	forward.y = 0.0
 	forward = forward.normalized()
-	var right := cam_basis.x
-	right.y = 0.0
-	right = right.normalized()
+	var right_dir := cam_basis.x
+	right_dir.y = 0.0
+	right_dir = right_dir.normalized()
 
-	var move_dir := forward * (-stick.y) + right * stick.x
+	var move_dir := forward * (-stick.y) + right_dir * stick.x
 
-	var left_trigger := left_hand.get_float("trigger_left") if left_hand else 0.0
-	is_boosting = left_trigger > 0.7 and energy > 0.0
+	# Boost = Y (left by_button) or B (right by_button)
+	var boost_left: float = left_hand.get_float("by_button") if left_hand else 0.0
+	var boost_right: float = right_hand.get_float("by_button") if right_hand else 0.0
+	is_boosting = (boost_left > 0.5 or boost_right > 0.5) and energy > 0.0
 
 	var right_trigger := right_hand.get_float("trigger_right") if right_hand else 0.0
 	is_braking = right_trigger > 0.7
 
+	var on_ground: bool = is_on_floor()
+
 	if is_boosting:
 		energy = clampf(energy - BOOST_DRAIN * delta, 0.0, 1.0)
-		vel += move_dir * BOOST_ACCEL * speed_mult * delta
+		# Boost gives upward lift plus directional thrust
+		vel.y += BOOST_LIFT * delta
+		if move_dir.length() > 0.1:
+			vel += move_dir * BOOST_ACCEL * speed_mult * delta
 		_haptic(left_hand, 0.15, delta)
+		_haptic(right_hand, 0.15, delta)
 	else:
 		var regen_rate := ENERGY_REGEN
 		if grip_active_left or grip_active_right:
@@ -373,18 +386,47 @@ func _process_movement(delta: float) -> void:
 			regen_rate = ENERGY_REGEN_BRAKE
 		energy = clampf(energy + regen_rate * delta, 0.0, 1.0)
 
-	if not is_boosting and move_dir.length() > 0.1:
-		vel += move_dir * 12.0 * speed_mult * delta
+	if on_ground and not is_boosting:
+		# Ground movement: carving style (skating with momentum)
+		if move_dir.length() > 0.1:
+			var h_vel := Vector2(vel.x, vel.z)
+			var target_dir := Vector2(move_dir.x, move_dir.z)
+			var h_speed: float = h_vel.length()
 
-	if not grip_active_left and not grip_active_right and not noclip_active:
-		vel.y -= GRAVITY * delta
+			if h_speed < 0.5:
+				vel.x += move_dir.x * GROUND_ACCEL * speed_mult * delta
+				vel.z += move_dir.z * GROUND_ACCEL * speed_mult * delta
+			else:
+				# Carve: blend current direction toward input, preserve speed
+				var cur_dir := h_vel.normalized()
+				var blended := (cur_dir * CARVE_PRESERVE + target_dir * (1.0 - CARVE_PRESERVE)).normalized()
+				var new_speed: float = h_speed + GROUND_ACCEL * speed_mult * delta * 0.3
+				new_speed = minf(new_speed, MAX_GROUND_SPEED * speed_mult)
+				vel.x = blended.x * new_speed
+				vel.z = blended.y * new_speed
+		# Ground friction
+		var h_speed: float = Vector2(vel.x, vel.z).length()
+		if h_speed > 0.1:
+			var friction: float = GROUND_DRAG if not is_braking else BRAKE_DRAG
+			var factor: float = exp(-friction * delta)
+			vel.x *= factor
+			vel.z *= factor
+		vel.y = 0.0
+	else:
+		# Airborne: lighter drag, gravity pulls down
+		if not is_boosting and move_dir.length() > 0.1:
+			vel += move_dir * 8.0 * speed_mult * delta
 
-	var drag := AIR_DRAG
-	if is_braking:
-		drag = BRAKE_DRAG
-	elif grip_active_left or grip_active_right:
-		drag = 0.0
-	vel *= exp(-drag * delta)
+		if not grip_active_left and not grip_active_right and not noclip_active:
+			vel.y -= GRAVITY * delta
+
+		var drag := AIR_DRAG
+		if is_braking:
+			drag = BRAKE_DRAG
+		elif grip_active_left or grip_active_right:
+			drag = 0.0
+		vel.x *= exp(-drag * delta)
+		vel.z *= exp(-drag * delta)
 
 	if vel.length() > MAX_SPEED:
 		vel = vel.normalized() * MAX_SPEED
@@ -400,8 +442,7 @@ func _process_turning(delta: float) -> void:
 		if absf(turn_stick.x) > 0.15:
 			xr_origin.rotate_y(-turn_stick.x * GameManager.smooth_turn_speed * delta)
 
-	if absf(turn_stick.y) > 0.2:
-		vel.y += -turn_stick.y * 8.0 * delta
+	# Right stick Y removed: no manual vertical flying. Use Y/B boost to go airborne.
 
 
 func _haptic(controller: XRController3D, amplitude: float, duration: float) -> void:

@@ -42,6 +42,7 @@ var leaderboard_root: Node3D
 var facility_root: Node3D
 var compbuild_root: Node3D
 var scraprun_root: Node3D
+var parkour_root: Node3D
 
 var lobby_kiosk: Node3D
 
@@ -800,7 +801,7 @@ func enter_compbuild() -> void:
 			compbuild_root.compbuild_action.connect(_on_compbuild_action)
 	if hud_3d:
 		hud_3d.visible = true
-	$VRPlayer.respawn(Vector3(-10, 1.5, -17))
+	$VRPlayer.respawn(Vector3(0, 1.5, -42))
 
 
 func _on_compbuild_action(action: String) -> void:
@@ -850,6 +851,44 @@ func _on_scraprun_action(action: String) -> void:
 		enter_facility()
 
 
+func enter_parkour() -> void:
+	GameManager.start_match(GameManager.GameMode.TRAINING, GameManager.ArenaType.TRAINING_COURSE)
+	if menu_panel:
+		menu_panel.visible = false
+	if arena_env:
+		arena_env.visible = false
+	if admin_kiosk:
+		admin_kiosk.visible = false
+	if lobby_root:
+		lobby_root.queue_free()
+		lobby_root = null
+	if facility_root:
+		facility_root.queue_free()
+		facility_root = null
+	if not parkour_root:
+		var pk_script = load("res://scripts/parkour_arena.gd")
+		parkour_root = Node3D.new()
+		parkour_root.name = "ParkourArena"
+		parkour_root.set_script(pk_script)
+		add_child(parkour_root)
+	parkour_root.visible = true
+	if parkour_root.has_signal("parkour_action"):
+		if not parkour_root.is_connected("parkour_action", _on_parkour_action):
+			parkour_root.parkour_action.connect(_on_parkour_action)
+	if hud_3d:
+		hud_3d.visible = true
+	$VRPlayer.respawn(Vector3(0, 1.5, 0))
+
+
+func _on_parkour_action(action: String) -> void:
+	if action == "return_facility":
+		if parkour_root:
+			parkour_root.queue_free()
+			parkour_root = null
+		GameManager.is_match_active = false
+		enter_facility()
+
+
 func return_to_menu() -> void:
 	GameManager.is_match_active = false
 	GameManager.state = GameManager.GameState.MENU
@@ -864,6 +903,9 @@ func return_to_menu() -> void:
 	if scraprun_root:
 		scraprun_root.queue_free()
 		scraprun_root = null
+	if parkour_root:
+		parkour_root.queue_free()
+		parkour_root = null
 	if lobby_kiosk:
 		lobby_kiosk = null
 	if not lobby_root:
@@ -930,7 +972,7 @@ func _on_facility_action(action: String) -> void:
 		"compbuild":
 			enter_compbuild()
 		"parkour":
-			enter_training()
+			enter_parkour()
 		"quests":
 			print("ZENITH: Quests (placeholder)")
 		"clubhouse":

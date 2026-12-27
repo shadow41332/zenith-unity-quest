@@ -13,8 +13,8 @@ const ORANGE := Color(0.95, 0.55, 0.08)
 const GREEN := Color(0.15, 0.75, 0.35)
 
 const GRID_SIZE := 1.0
-const ARENA_HALF := 20.0
-const ARENA_HEIGHT := 16.0
+const ARENA_HALF := 50.0
+const ARENA_HEIGHT := 24.0
 const BUILD_COOLDOWN := 0.2
 const MAX_BLOCKS_PER_TEAM := 60
 
@@ -58,14 +58,14 @@ func _mat(c: Color) -> StandardMaterial3D:
 
 
 func _init_mats() -> void:
-	m_hull = _mat(Color(0.14, 0.16, 0.2))
-	m_panel = _mat(Color(0.18, 0.2, 0.25))
+	m_hull = _mat(Color(0.78, 0.8, 0.82))
+	m_panel = _mat(Color(0.85, 0.87, 0.9))
 	m_cyan = _mat(CYAN)
 	m_violet = _mat(VIOLET)
 	m_orange = _mat(ORANGE)
-	m_dark = _mat(Color(0.06, 0.07, 0.1))
-	m_frame = _mat(Color(0.4, 0.42, 0.45))
-	m_floor = _mat(Color(0.2, 0.22, 0.26))
+	m_dark = _mat(Color(0.12, 0.13, 0.17))
+	m_frame = _mat(Color(0.65, 0.67, 0.7))
+	m_floor = _mat(Color(0.82, 0.84, 0.86))
 
 
 func _box(pos: Vector3, sz: Vector3, mat: StandardMaterial3D, col: bool = false) -> void:
@@ -128,99 +128,186 @@ func build() -> void:
 
 
 func _arena_shell() -> void:
-	# Floor
-	_box(Vector3(0, -0.1, 0), Vector3(ARENA_HALF * 2, 0.2, ARENA_HALF * 2), m_floor, true)
+	var m_white := _mat(Color(0.88, 0.9, 0.92))
+	var m_tile := _mat(Color(0.82, 0.84, 0.87))
+	var m_purple_floor := _mat(Color(0.45, 0.2, 0.65))
+	var m_purple_dark := _mat(Color(0.25, 0.1, 0.4))
+	var m_orange_line := _mat(Color(0.95, 0.55, 0.08))
+	var m_wall_white := _mat(Color(0.85, 0.87, 0.9))
+	var m_wall_accent := _mat(Color(0.9, 0.92, 0.94))
+	var m_galaxy := _mat(Color(0.08, 0.02, 0.15))
+	var m_nebula_pink := _mat(Color(0.6, 0.15, 0.35))
+	var m_nebula_orange := _mat(Color(0.7, 0.35, 0.12))
+	var m_hex_wire := _mat(Color(0.4, 0.42, 0.5))
 
-	# Ceiling
-	_mesh(Vector3(0, ARENA_HEIGHT + 0.1, 0), Vector3(ARENA_HALF * 2, 0.2, ARENA_HALF * 2), m_dark)
+	# Main floor: white/gray tiled surface
+	_box(Vector3(0, -0.15, 0), Vector3(ARENA_HALF * 2, 0.3, ARENA_HALF * 2), m_tile, true)
 
-	# Walls
-	_box(Vector3(0, ARENA_HEIGHT * 0.5, -ARENA_HALF - 0.1), Vector3(ARENA_HALF * 2, ARENA_HEIGHT, 0.2), m_hull, true)
-	_box(Vector3(0, ARENA_HEIGHT * 0.5, ARENA_HALF + 0.1), Vector3(ARENA_HALF * 2, ARENA_HEIGHT, 0.2), m_hull, true)
-	_box(Vector3(-ARENA_HALF - 0.1, ARENA_HEIGHT * 0.5, 0), Vector3(0.2, ARENA_HEIGHT, ARENA_HALF * 2), m_hull, true)
-	_box(Vector3(ARENA_HALF + 0.1, ARENA_HEIGHT * 0.5, 0), Vector3(0.2, ARENA_HEIGHT, ARENA_HALF * 2), m_hull, true)
+	# Floor tile grid (visible tile seams, lighter)
+	var tile_seam := _mat(Color(0.72, 0.74, 0.77))
+	for x in range(-50, 51, 5):
+		_mesh(Vector3(float(x), 0.005, 0), Vector3(0.04, 0.005, ARENA_HALF * 2), tile_seam)
+	for z in range(-50, 51, 5):
+		_mesh(Vector3(0, 0.005, float(z)), Vector3(ARENA_HALF * 2, 0.005, 0.04), tile_seam)
 
-	# Wall panels (lighter insets)
+	# Purple floor zones (OG comp build had purple sections with circular shapes)
+	# Center circle
+	_build_floor_circle(Vector3(0, 0.01, 0), 12.0, m_purple_floor)
+	_build_floor_circle(Vector3(0, 0.015, 0), 8.0, m_purple_dark)
+	_build_floor_circle(Vector3(0, 0.02, 0), 3.0, m_white)
+
+	# Corner circular platforms
+	for cx in [-30.0, 30.0]:
+		for cz in [-30.0, 30.0]:
+			_build_floor_circle(Vector3(cx, 0.01, cz), 8.0, m_purple_floor)
+			_build_floor_circle(Vector3(cx, 0.015, cz), 5.0, m_purple_dark)
+			_build_floor_circle(Vector3(cx, 0.02, cz), 2.0, m_white)
+
+	# Side circular platforms
+	for cx in [-35.0, 35.0]:
+		_build_floor_circle(Vector3(cx, 0.01, 0), 6.0, m_purple_floor)
+	for cz in [-35.0, 35.0]:
+		_build_floor_circle(Vector3(0, 0.01, cz), 6.0, m_purple_floor)
+
+	# Orange accent lines on floor (divider + radial)
+	_mesh(Vector3(0, 0.025, 0), Vector3(0.1, 0.005, ARENA_HALF * 2), m_orange_line)
+	_mesh(Vector3(0, 0.025, 0), Vector3(ARENA_HALF * 2, 0.005, 0.1), m_orange_line)
+	# Diagonal accent lines
+	for d in [-1.0, 1.0]:
+		for e in [-1.0, 1.0]:
+			var diag := MeshInstance3D.new()
+			var dm := BoxMesh.new()
+			dm.size = Vector3(0.08, 0.005, 35.0)
+			diag.mesh = dm
+			diag.position = Vector3(d * 17.0, 0.025, e * 17.0)
+			diag.rotation_degrees.y = 45.0 * d * e
+			diag.set_surface_override_material(0, m_orange_line)
+			add_child(diag)
+
+	# Perimeter walls: white structural walls, shorter (arena is open-topped)
+	var wall_h: float = 8.0
+	_box(Vector3(0, wall_h * 0.5, -ARENA_HALF), Vector3(ARENA_HALF * 2, wall_h, 0.5), m_wall_white, true)
+	_box(Vector3(0, wall_h * 0.5, ARENA_HALF), Vector3(ARENA_HALF * 2, wall_h, 0.5), m_wall_white, true)
+	_box(Vector3(-ARENA_HALF, wall_h * 0.5, 0), Vector3(0.5, wall_h, ARENA_HALF * 2), m_wall_white, true)
+	_box(Vector3(ARENA_HALF, wall_h * 0.5, 0), Vector3(0.5, wall_h, ARENA_HALF * 2), m_wall_white, true)
+
+	# Wall panel insets with orange accent strips
 	for wz in [-ARENA_HALF, ARENA_HALF]:
-		var zoff: float = 0.08 if wz < 0 else -0.08
-		for px in [-12.0, 0.0, 12.0]:
-			_mesh(Vector3(px, 6.0, wz + zoff), Vector3(8.0, 6.0, 0.06), m_panel)
-			_mesh(Vector3(px, 6.0 + 3.1, wz + zoff * 1.5), Vector3(8.2, 0.05, 0.03), m_frame)
-			_mesh(Vector3(px, 6.0 - 3.1, wz + zoff * 1.5), Vector3(8.2, 0.05, 0.03), m_frame)
-
+		var zoff: float = 0.15 if wz < 0.0 else -0.15
+		for px_i in range(-40, 41, 20):
+			var px: float = float(px_i)
+			_mesh(Vector3(px, wall_h * 0.5, wz + zoff), Vector3(12.0, wall_h - 1.0, 0.08), m_wall_accent)
+			_mesh(Vector3(px, wall_h - 0.1, wz + zoff * 1.5), Vector3(12.5, 0.08, 0.04), m_orange_line)
+			_mesh(Vector3(px, 0.1, wz + zoff * 1.5), Vector3(12.5, 0.08, 0.04), m_orange_line)
 	for wx in [-ARENA_HALF, ARENA_HALF]:
-		var xoff: float = 0.08 if wx < 0 else -0.08
-		for pz in [-8.0, 0.0, 8.0]:
-			_mesh(Vector3(wx + xoff, 6.0, pz), Vector3(0.06, 6.0, 8.0), m_panel)
+		var xoff: float = 0.15 if wx < 0.0 else -0.15
+		for pz_i in range(-40, 41, 20):
+			var pz: float = float(pz_i)
+			_mesh(Vector3(wx + xoff, wall_h * 0.5, pz), Vector3(0.08, wall_h - 1.0, 12.0), m_wall_accent)
 
-	# Structural edge lines
-	for h in [0.08, ARENA_HEIGHT * 0.5, ARENA_HEIGHT - 0.1]:
-		_mesh(Vector3(0, h, -ARENA_HALF - 0.05), Vector3(ARENA_HALF * 2, 0.04, 0.03), m_cyan)
-		_mesh(Vector3(0, h, ARENA_HALF + 0.05), Vector3(ARENA_HALF * 2, 0.04, 0.03), m_cyan)
-		_mesh(Vector3(-ARENA_HALF - 0.05, h, 0), Vector3(0.03, 0.04, ARENA_HALF * 2), m_cyan)
-		_mesh(Vector3(ARENA_HALF + 0.05, h, 0), Vector3(0.03, 0.04, ARENA_HALF * 2), m_cyan)
+	# Orange accent stripe at wall top
+	for wz in [-ARENA_HALF, ARENA_HALF]:
+		_mesh(Vector3(0, wall_h, wz), Vector3(ARENA_HALF * 2, 0.1, 0.52), m_orange_line)
+	for wx in [-ARENA_HALF, ARENA_HALF]:
+		_mesh(Vector3(wx, wall_h, 0), Vector3(0.52, 0.1, ARENA_HALF * 2), m_orange_line)
 
-	# Center divider line on floor
-	_mesh(Vector3(0, 0.01, 0), Vector3(0.08, 0.005, ARENA_HALF * 2), m_orange)
+	# Galaxy sky dome (open ceiling, dark space with nebula)
+	_mesh(Vector3(0, ARENA_HEIGHT + 5, 0), Vector3(ARENA_HALF * 2 + 20, 0.5, ARENA_HALF * 2 + 20), m_galaxy)
+	# Nebula color patches
+	_mesh(Vector3(-20, ARENA_HEIGHT + 4, -15), Vector3(40.0, 0.4, 25.0), m_nebula_pink)
+	_mesh(Vector3(15, ARENA_HEIGHT + 3.5, 20), Vector3(35.0, 0.4, 20.0), m_nebula_orange)
+	_mesh(Vector3(-30, ARENA_HEIGHT + 3, 25), Vector3(25.0, 0.3, 15.0), _mat(Color(0.3, 0.1, 0.5)))
 
-	# Ceiling beams
-	for z in [-12.0, 0.0, 12.0]:
-		_mesh(Vector3(0, ARENA_HEIGHT - 0.3, z), Vector3(ARENA_HALF * 2, 0.2, 0.2), m_dark)
-		_mesh(Vector3(0, ARENA_HEIGHT - 0.4, z), Vector3(ARENA_HALF * 2, 0.03, 0.03), m_cyan)
-	for x in [-12.0, 0.0, 12.0]:
-		_mesh(Vector3(x, ARENA_HEIGHT - 0.3, 0), Vector3(0.2, 0.2, ARENA_HALF * 2), m_dark)
+	# Wireframe hex ceiling grid (thin beams forming a hex pattern)
+	_build_hex_ceiling(ARENA_HEIGHT + 0.5, m_hex_wire)
 
-	# Corner pillars
-	for cx in [-ARENA_HALF + 0.5, ARENA_HALF - 0.5]:
-		for cz in [-ARENA_HALF + 0.5, ARENA_HALF - 0.5]:
-			_box(Vector3(cx, ARENA_HEIGHT * 0.5, cz), Vector3(0.6, ARENA_HEIGHT, 0.6), m_dark, true)
-			_mesh(Vector3(cx, ARENA_HEIGHT * 0.5, cz + 0.32), Vector3(0.5, ARENA_HEIGHT - 1, 0.03), _mat(Color(0.12, 0.14, 0.18)))
-			_mesh(Vector3(cx, ARENA_HEIGHT * 0.5, cz - 0.32), Vector3(0.5, ARENA_HEIGHT - 1, 0.03), _mat(Color(0.12, 0.14, 0.18)))
-			_mesh(Vector3(cx, 0.15, cz), Vector3(0.65, 0.03, 0.65), m_cyan)
-			_mesh(Vector3(cx, ARENA_HEIGHT - 0.15, cz), Vector3(0.65, 0.04, 0.65), m_orange)
+	# Raised platform spawns
+	_box(Vector3(-25, 0.6, -40), Vector3(10, 0.4, 8), m_wall_white, true)
+	_mesh(Vector3(-25, 0.82, -40), Vector3(9.6, 0.02, 7.6), m_tile)
+	_mesh(Vector3(-25, 0.83, -44.0), Vector3(10, 0.06, 0.06), m_cyan)
+	_mesh(Vector3(-25, 0.83, -36.0), Vector3(10, 0.06, 0.06), m_cyan)
 
-	_label("OG COMPBUILD", Vector3(0, ARENA_HEIGHT - 1.0, -ARENA_HALF + 0.2), 56, ORANGE)
-	_label("COMPETITIVE BUILDING MODE", Vector3(0, ARENA_HEIGHT - 1.8, -ARENA_HALF + 0.2), 20, Color(0.5, 0.55, 0.6))
-	_label("made by @g.u.tt", Vector3(0, 0.5, -ARENA_HALF + 0.2), 14, Color(0.3, 0.32, 0.35))
+	_box(Vector3(25, 0.6, -40), Vector3(10, 0.4, 8), m_wall_white, true)
+	_mesh(Vector3(25, 0.82, -40), Vector3(9.6, 0.02, 7.6), m_tile)
+	_mesh(Vector3(25, 0.83, -44.0), Vector3(10, 0.06, 0.06), m_violet)
+	_mesh(Vector3(25, 0.83, -36.0), Vector3(10, 0.06, 0.06), m_violet)
+
+	_label("OG COMPBUILD", Vector3(0, wall_h - 0.5, -ARENA_HALF + 0.4), 72, ORANGE)
+	_label("COMPETITIVE BUILDING", Vector3(0, wall_h - 1.5, -ARENA_HALF + 0.4), 24, Color(0.6, 0.62, 0.65))
+	_label("made by @g.u.tt", Vector3(0, 0.5, -ARENA_HALF + 0.4), 16, Color(0.4, 0.42, 0.45))
+
+
+func _build_floor_circle(center: Vector3, radius: float, mat: StandardMaterial3D) -> void:
+	var segments: int = 24
+	var angle_step: float = TAU / float(segments)
+	for i in range(segments):
+		var a: float = angle_step * float(i)
+		var a2: float = angle_step * float(i + 1)
+		var mid_a: float = (a + a2) * 0.5
+		var seg_len: float = 2.0 * radius * sin(angle_step * 0.5)
+		var cx: float = center.x + cos(mid_a) * radius * 0.5
+		var cz: float = center.z + sin(mid_a) * radius * 0.5
+
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(seg_len, 0.01, radius)
+		mi.mesh = bm
+		mi.position = Vector3(cx, center.y, cz)
+		mi.rotation.y = -mid_a + PI * 0.5
+		mi.set_surface_override_material(0, mat)
+		add_child(mi)
+
+
+func _build_hex_ceiling(height: float, mat: StandardMaterial3D) -> void:
+	var hex_r: float = 6.0
+	var hex_w: float = hex_r * 2.0
+	var hex_h: float = hex_r * sqrt(3.0)
+	var beam_thick: float = 0.08
+	for col in range(-5, 6):
+		for row in range(-5, 6):
+			var cx: float = float(col) * hex_w * 0.75
+			var cz: float = float(row) * hex_h + (hex_h * 0.5 if col % 2 != 0 else 0.0)
+			if absf(cx) > ARENA_HALF + 5 or absf(cz) > ARENA_HALF + 5:
+				continue
+			for s in range(6):
+				var a: float = PI / 3.0 * float(s)
+				var a2: float = PI / 3.0 * float(s + 1)
+				var x1: float = cx + cos(a) * hex_r
+				var z1: float = cz + sin(a) * hex_r
+				var x2: float = cx + cos(a2) * hex_r
+				var z2: float = cz + sin(a2) * hex_r
+				var mx: float = (x1 + x2) * 0.5
+				var mz: float = (z1 + z2) * 0.5
+				var seg_len: float = sqrt((x2 - x1) * (x2 - x1) + (z2 - z1) * (z2 - z1))
+				var angle: float = atan2(z2 - z1, x2 - x1)
+
+				var beam := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(seg_len, beam_thick, beam_thick)
+				beam.mesh = bm
+				beam.position = Vector3(mx, height, mz)
+				beam.rotation.y = -angle
+				beam.set_surface_override_material(0, mat)
+				add_child(beam)
 
 
 func _build_grid() -> void:
-	# Visible grid lines on the floor for block placement reference
-	var grid_mat := _mat(Color(0.15, 0.17, 0.2))
-	for x in range(int(-ARENA_HALF), int(ARENA_HALF) + 1):
-		_mesh(Vector3(float(x), 0.005, 0), Vector3(0.02, 0.003, ARENA_HALF * 2), grid_mat)
-	for z in range(int(-ARENA_HALF), int(ARENA_HALF) + 1):
-		_mesh(Vector3(0, 0.005, float(z)), Vector3(ARENA_HALF * 2, 0.003, 0.02), grid_mat)
-
-	# Major grid lines every 5m
-	var major_mat := _mat(Color(0.22, 0.24, 0.28))
+	# Major grid lines every 5m (subtle on white floor)
+	var grid_mat := _mat(Color(0.72, 0.74, 0.77))
 	for x in range(int(-ARENA_HALF), int(ARENA_HALF) + 1, 5):
-		_mesh(Vector3(float(x), 0.006, 0), Vector3(0.04, 0.004, ARENA_HALF * 2), major_mat)
+		_mesh(Vector3(float(x), 0.007, 0), Vector3(0.03, 0.004, ARENA_HALF * 2), grid_mat)
 	for z in range(int(-ARENA_HALF), int(ARENA_HALF) + 1, 5):
-		_mesh(Vector3(0, 0.006, float(z)), Vector3(ARENA_HALF * 2, 0.004, 0.04), major_mat)
+		_mesh(Vector3(0, 0.007, float(z)), Vector3(ARENA_HALF * 2, 0.004, 0.03), grid_mat)
 
 
 func _team_zones() -> void:
-	# Team A (cyan) build zone: left half
-	_mesh(Vector3(-ARENA_HALF * 0.5, 0.008, 0), Vector3(ARENA_HALF - 1, 0.003, ARENA_HALF * 2 - 2), _mat(Color(CYAN.r * 0.08, CYAN.g * 0.08, CYAN.b * 0.08)))
-	_label("TEAM A BUILD ZONE", Vector3(-ARENA_HALF * 0.5, 0.3, -ARENA_HALF + 1), 24, CYAN)
+	# Team zone boundary lines on the floor
+	var zone_line := _mat(Color(0.6, 0.62, 0.65))
+	_mesh(Vector3(-ARENA_HALF * 0.5, 0.03, 0), Vector3(0.06, 0.005, ARENA_HALF * 2 - 4), zone_line)
+	_mesh(Vector3(ARENA_HALF * 0.5, 0.03, 0), Vector3(0.06, 0.005, ARENA_HALF * 2 - 4), zone_line)
 
-	# Team B (violet) build zone: right half
-	_mesh(Vector3(ARENA_HALF * 0.5, 0.008, 0), Vector3(ARENA_HALF - 1, 0.003, ARENA_HALF * 2 - 2), _mat(Color(VIOLET.r * 0.08, VIOLET.g * 0.08, VIOLET.b * 0.08)))
-	_label("TEAM B BUILD ZONE", Vector3(ARENA_HALF * 0.5, 0.3, -ARENA_HALF + 1), 24, VIOLET)
-
-	# Starting platforms for each team
-	_box(Vector3(-ARENA_HALF * 0.5, 0.5, -ARENA_HALF + 3), Vector3(6, 0.3, 4), m_panel, true)
-	_mesh(Vector3(-ARENA_HALF * 0.5, 0.67, -ARENA_HALF + 3), Vector3(5.8, 0.02, 3.8), _mat(Color(0.22, 0.24, 0.28)))
-	_mesh(Vector3(-ARENA_HALF * 0.5, 0.69, -ARENA_HALF + 3 - 2.0), Vector3(6, 0.03, 0.04), m_cyan)
-	_mesh(Vector3(-ARENA_HALF * 0.5, 0.69, -ARENA_HALF + 3 + 2.0), Vector3(6, 0.03, 0.04), m_cyan)
-	_label("TEAM A SPAWN", Vector3(-ARENA_HALF * 0.5, 1.5, -ARENA_HALF + 3), 20, CYAN)
-
-	_box(Vector3(ARENA_HALF * 0.5, 0.5, -ARENA_HALF + 3), Vector3(6, 0.3, 4), m_panel, true)
-	_mesh(Vector3(ARENA_HALF * 0.5, 0.67, -ARENA_HALF + 3), Vector3(5.8, 0.02, 3.8), _mat(Color(0.22, 0.24, 0.28)))
-	_mesh(Vector3(ARENA_HALF * 0.5, 0.69, -ARENA_HALF + 3 - 2.0), Vector3(6, 0.03, 0.04), m_violet)
-	_mesh(Vector3(ARENA_HALF * 0.5, 0.69, -ARENA_HALF + 3 + 2.0), Vector3(6, 0.03, 0.04), m_violet)
-	_label("TEAM B SPAWN", Vector3(ARENA_HALF * 0.5, 1.5, -ARENA_HALF + 3), 20, VIOLET)
+	_label("TEAM A", Vector3(-25, 0.3, -ARENA_HALF + 3), 36, CYAN)
+	_label("TEAM B", Vector3(25, 0.3, -ARENA_HALF + 3), 36, VIOLET)
 
 
 func _build_control_kiosk() -> void:
@@ -228,7 +315,7 @@ func _build_control_kiosk() -> void:
 	hud_kiosk = Node3D.new()
 	hud_kiosk.name = "CompbuildKiosk"
 	hud_kiosk.set_script(ik_script)
-	hud_kiosk.position = Vector3(0, 0, -ARENA_HALF + 2)
+	hud_kiosk.position = Vector3(0, 0, -ARENA_HALF + 4)
 	add_child(hud_kiosk)
 	hud_kiosk.setup("COMPBUILD CONTROLS", ORANGE, 1.8, 1.8)
 	hud_kiosk.add_button("CUBE 1M", "block_0", 0, 0, 2, 0.72, 0.09)
